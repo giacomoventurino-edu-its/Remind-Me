@@ -62,26 +62,9 @@
       align-items: baseline;
       gap: 1px;
     }
-    .brand .cap {
-      color: var(--primary);
-      font-size: 30px;
-      font-weight: 900;
-    }
-    .brand .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #10B981;
-      margin-left: 5px;
-      display: inline-block;
-    }
-
-    .subtitle {
-      font-size: 13px;
-      color: var(--muted);
-      font-weight: 500;
-      text-transform: capitalize;
-    }
+    .brand .cap { color: var(--primary); font-size: 30px; font-weight: 900; }
+    .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: #10B981; margin-left: 5px; display: inline-block; }
+    .subtitle { font-size: 13px; color: var(--muted); font-weight: 500; text-transform: capitalize; }
 
     .header-actions { display: flex; gap: 8px; }
     .icon-btn {
@@ -101,7 +84,6 @@
     .icon-btn:active { transform: scale(0.94); }
 
     main { padding: 8px 18px 20px; max-width: 560px; margin: 0 auto; }
-
     .view { display: none; animation: fadeIn 0.18s ease; }
     .view.active { display: block; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
@@ -128,14 +110,13 @@
 
     .empty-box {
       text-align: center;
-      padding: 28px 18px;
+      padding: 24px 18px;
       color: var(--muted);
       font-size: 14px;
       background: var(--card);
       border-radius: var(--radius);
     }
 
-    /* Filter Pills */
     .pills { display: flex; gap: 6px; margin-bottom: 12px; }
     .pill {
       border: none;
@@ -149,223 +130,91 @@
     }
     .pill.active { background: var(--primary); color: #fff; }
 
-    /* Birthday Compact Item */
-    .bday-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
+    .bday-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .bday-left { display: flex; align-items: center; gap: 12px; }
     .avatar {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      background: var(--primary-soft);
-      color: var(--primary);
-      font-weight: 700;
-      font-size: 15px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
+      width: 40px; height: 40px; border-radius: 50%;
+      background: var(--primary-soft); color: var(--primary);
+      font-weight: 700; font-size: 15px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
-    .badge {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 9px;
-      border-radius: 12px;
-      white-space: nowrap;
-    }
+    .badge { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 12px; white-space: nowrap; }
     .badge-today { background: #FFE4E6; color: #E11D48; }
     .badge-tomorrow { background: #FEF3C7; color: #D97706; }
     .badge-soon { background: var(--primary-soft); color: var(--primary); }
 
-    /* Calendar Event Item */
-    .cal-row {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-    }
-    .cal-bar {
-      width: 4px;
-      min-height: 36px;
-      border-radius: 4px;
-      background: var(--primary);
-      flex-shrink: 0;
-      margin-top: 2px;
-    }
+    .cal-row { display: flex; align-items: flex-start; gap: 12px; }
+    .cal-bar { width: 4px; min-height: 36px; border-radius: 4px; background: var(--primary); flex-shrink: 0; margin-top: 2px; }
     .cal-bar.tomorrow { background: #0EA5E9; }
     .cal-time { font-size: 12px; font-weight: 700; color: var(--primary); }
     .cal-bar.tomorrow + div .cal-time { color: #0284C7; }
     .cal-title { font-size: 15px; font-weight: 600; margin-top: 1px; }
     .cal-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
-    /* Schedule Item */
-    .task-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .task-row { display: flex; align-items: center; gap: 12px; }
     .check-btn {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      border: 2px solid #C7C7CC;
-      background: transparent;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      flex-shrink: 0;
-      color: #fff;
-      font-size: 13px;
+      width: 24px; height: 24px; border-radius: 50%; border: 2px solid #C7C7CC;
+      background: transparent; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0; color: #fff; font-size: 13px;
     }
     .task-row.done .check-btn { background: var(--low); border-color: var(--low); }
     .task-row.done .task-title { text-decoration: line-through; color: var(--muted); }
     .task-info { flex: 1; min-width: 0; }
     .task-title { font-size: 15px; font-weight: 600; }
     .task-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; align-items: center; }
-    .prio-tag {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 6px;
-    }
+    .prio-tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
     .prio-1 { background: var(--high-bg); color: var(--high); }
     .prio-2 { background: var(--med-bg); color: var(--med); }
     .prio-3 { background: var(--low-bg); color: var(--low); }
-    .mini-btn {
-      border: none;
-      background: var(--bg);
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 600;
-      padding: 5px 8px;
-      border-radius: 8px;
-      cursor: pointer;
-    }
+    .mini-btn { border: none; background: var(--bg); color: var(--muted); font-size: 11px; font-weight: 600; padding: 5px 8px; border-radius: 8px; cursor: pointer; }
 
-    /* Forms & Inputs */
-    .btn-primary {
-      width: 100%;
-      border: none;
-      background: var(--primary);
-      color: #fff;
-      font-size: 15px;
-      font-weight: 600;
-      padding: 13px;
-      border-radius: 12px;
-      cursor: pointer;
-    }
-    .btn-secondary {
-      border: none;
-      background: var(--bg);
-      color: var(--text);
-      font-size: 14px;
-      font-weight: 600;
-      padding: 11px 14px;
-      border-radius: 12px;
-      cursor: pointer;
-    }
+    .btn-primary { width: 100%; border: none; background: var(--primary); color: #fff; font-size: 15px; font-weight: 600; padding: 13px; border-radius: 12px; cursor: pointer; }
+    .btn-secondary { border: none; background: var(--bg); color: var(--text); font-size: 14px; font-weight: 600; padding: 11px 14px; border-radius: 12px; cursor: pointer; }
     input, select, textarea {
-      width: 100%;
-      padding: 11px 12px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: #FAFAFC;
-      font-size: 15px;
-      font-family: inherit;
-      color: var(--text);
-      margin-bottom: 10px;
+      width: 100%; padding: 11px 12px; border-radius: 11px; border: 1px solid var(--border);
+      background: #FAFAFC; font-size: 15px; font-family: inherit; color: var(--text); margin-bottom: 10px;
     }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); background: #fff; }
     label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
 
-    /* Bottom Navigation */
     nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-around;
-      padding: 8px 0 calc(8px + var(--safe-bottom));
-      z-index: 30;
+      display: flex; justify-content: space-around;
+      padding: 8px 0 calc(8px + var(--safe-bottom)); z-index: 30;
     }
     .nav-item {
-      border: none;
-      background: none;
-      color: var(--muted);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      padding: 2px 16px;
+      border: none; background: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 11px; font-weight: 600; cursor: pointer; padding: 2px 16px;
     }
     .nav-item.active { color: var(--primary); }
     .nav-icon { font-size: 20px; }
 
-    /* Modal */
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.4);
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-      z-index: 50;
+      position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+      display: none; align-items: flex-end; justify-content: center; z-index: 50;
     }
     .modal-backdrop.open { display: flex; }
     .modal-sheet {
-      background: var(--card);
-      width: 100%;
-      max-width: 560px;
-      border-radius: 22px 22px 0 0;
-      padding: 20px 20px calc(24px + var(--safe-bottom));
-      max-height: 88vh;
-      overflow-y: auto;
-      animation: slideUp 0.22s ease;
+      background: var(--card); width: 100%; max-width: 560px;
+      border-radius: 22px 22px 0 0; padding: 20px 20px calc(24px + var(--safe-bottom));
+      max-height: 88vh; overflow-y: auto;
     }
-    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .modal-title { font-size: 18px; font-weight: 700; }
 
-    .status-box {
-      font-size: 13px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      margin-top: 10px;
-      display: none;
-    }
+    .status-box { font-size: 13px; padding: 10px 12px; border-radius: 10px; margin-top: 10px; display: none; }
     .status-ok { display: block; background: var(--low-bg); color: #166534; }
     .status-err { display: block; background: var(--high-bg); color: #991B1B; }
     .status-load { display: block; background: var(--primary-soft); color: var(--primary); }
 
     .banner-alert {
       background: linear-gradient(135deg, #4F46E5, #6366F1);
-      color: #fff;
-      border-radius: var(--radius);
-      padding: 12px 15px;
-      margin-bottom: 12px;
-      font-size: 14px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      color: #fff; border-radius: var(--radius); padding: 12px 15px;
+      margin-bottom: 12px; font-size: 14px; font-weight: 600;
     }
   </style>
 </head>
@@ -383,13 +232,10 @@
 </header>
 
 <main>
-  <!-- VIEW 1: OGGI (Essenziale: solo compleanni e impegni calendar di oggi e domani) -->
   <section id="view-today" class="view active">
     <div id="top-alert-area"></div>
-
     <div class="section-title">Compleanni (Oggi & Domani)</div>
     <div id="today-birthdays"></div>
-
     <div class="section-title">
       <span>Dal tuo Calendario</span>
       <div class="pills" style="margin:0;">
@@ -401,8 +247,469 @@
     <div id="today-calendar"></div>
   </section>
 
-  <!-- VIEW 2: SCHEDULE -->
   <section id="view-schedule" class="view">
     <div style="display:flex; gap:8px; margin-bottom:12px; align-items:center;">
       <input type="date" id="schedule-date" style="margin:0; flex:1;" onchange="renderSchedule()" />
-      <button class="btn-secondary" onclick="openModal('template-modal')">Mod
+      <button class="btn-secondary" onclick="openModal('template-modal')">Modelli</button>
+      <button class="btn-primary" style="width:auto; padding:11px 16px;" onclick="openTaskModal()">+ Attività</button>
+    </div>
+    <div id="schedule-list"></div>
+  </section>
+
+  <section id="view-people" class="view">
+    <button class="btn-primary" style="margin-bottom:14px;" onclick="openPersonModal()">+ Aggiungi Persona</button>
+    <div id="people-list"></div>
+  </section>
+</main>
+
+<nav>
+  <button class="nav-item active" onclick="switchTab('today', this)">
+    <span class="nav-icon">☀️</span>
+    <span>Oggi</span>
+  </button>
+  <button class="nav-item" onclick="switchTab('schedule', this)">
+    <span class="nav-icon">📋</span>
+    <span>Schedule</span>
+  </button>
+  <button class="nav-item" onclick="switchTab('people', this)">
+    <span class="nav-icon">👥</span>
+    <span>Persone</span>
+  </button>
+</nav>
+
+<div class="modal-backdrop" id="task-modal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <div class="modal-title">Nuova Attività</div>
+      <button class="icon-btn" onclick="closeModal('task-modal')">✕</button>
+    </div>
+    <label>Cosa devi fare?</label>
+    <input type="text" id="task-title" placeholder="Es. Chiamare commercialista" />
+    <div style="display:flex; gap:10px;">
+      <div style="flex:1;">
+        <label>Priorità</label>
+        <select id="task-prio">
+          <option value="1">🔴 Alta</option>
+          <option value="2" selected>🟠 Media</option>
+          <option value="3">🟢 Bassa</option>
+        </select>
+      </div>
+      <div style="flex:1;">
+        <label>Orario (opzionale)</label>
+        <input type="time" id="task-time" />
+      </div>
+    </div>
+    <label>Collega a una persona (opzionale)</label>
+    <select id="task-person"></select>
+    <button class="btn-primary" onclick="saveTask()">Aggiungi alla Schedule</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="template-modal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <div class="modal-title">Modelli Schedule</div>
+      <button class="icon-btn" onclick="closeModal('template-modal')">✕</button>
+    </div>
+    <div style="display:flex; gap:8px; margin-bottom:16px;">
+      <input type="text" id="tpl-name" placeholder="Nome modello (es. Routine Mattina)" style="margin:0;" />
+      <button class="btn-primary" style="width:auto; white-space:nowrap;" onclick="saveTemplate()">Salva attuale</button>
+    </div>
+    <div id="template-list"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="person-modal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <div class="modal-title" id="person-modal-title">Nuova Persona</div>
+      <button class="icon-btn" onclick="closeModal('person-modal')">✕</button>
+    </div>
+    <input type="hidden" id="person-id" />
+    <label>Nome e Cognome</label>
+    <input type="text" id="person-name" placeholder="Es. Marco Rossi" />
+    <label>Data di nascita</label>
+    <input type="date" id="person-bday" />
+    <label>Idee regalo / Note</label>
+    <textarea id="person-notes" rows="3" placeholder="Es. Ama il caffè specialty, taglia M..."></textarea>
+    <button class="btn-primary" onclick="savePerson()">Salva Persona</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="settings-modal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <div class="modal-title">Impostazioni & Calendario</div>
+      <button class="icon-btn" onclick="closeModal('settings-modal')">✕</button>
+    </div>
+    <div class="card" style="background:var(--bg); box-shadow:none;">
+      <label>Collegamento Google Calendar (.ics)</label>
+      <p style="font-size:12px; color:var(--muted); margin:2px 0 8px;">Su Google Calendar (da PC): Impostazioni &gt; Integra calendario &gt; <b>Indirizzo segreto in formato iCal</b>.</p>
+      <input type="url" id="ics-url" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" />
+      <button class="btn-primary" onclick="saveAndSyncIcs()">Salva e Sincronizza</button>
+      <div id="sync-status" class="status-box"></div>
+    </div>
+    <div class="card" style="background:var(--bg); box-shadow:none; margin-top:12px;">
+      <label>Avvisi e Notifiche</label>
+      <button class="btn-secondary" style="width:100%; margin-top:6px;" id="notif-btn" onclick="requestNotifPermission()">Attiva Notifiche Browser</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function initPwaMeta() {
+    const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="115" fill="#4F46E5"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-weight="900" font-size="220" letter-spacing="-8">RM</text><circle cx="405" cy="115" r="26" fill="#10B981"/></svg>`;
+    const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
+    document.getElementById('apple-touch-icon').href = iconUrl;
+    const manifest = {
+      name: 'Remind Me', short_name: 'Remind Me', start_url: '.', display: 'standalone',
+      background_color: '#F2F2F7', theme_color: '#4F46E5',
+      icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }]
+    };
+    document.getElementById('app-manifest').href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+  })();
+
+  const STORAGE_KEY = 'remind_me_v2';
+  let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
+    icsUrl: '', calEvents: [], lastSync: null, people: [], tasks: [], templates: []
+  };
+  let calFilter = 'all';
+
+  function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+  function localIsoDate(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function getTodayStr() { return localIsoDate(new Date()); }
+  function getTomorrowStr() { const d = new Date(); d.setDate(d.getDate() + 1); return localIsoDate(d); }
+
+  function daysUntilBirthday(bdayStr) {
+    if (!bdayStr) return 999;
+    const [, m, d] = bdayStr.split('-').map(Number);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let next = new Date(now.getFullYear(), m - 1, d);
+    if (next < today) next.setFullYear(now.getFullYear() + 1);
+    return Math.round((next - today) / 86400000);
+  }
+
+  function switchTab(tab, el) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('view-' + tab).classList.add('active');
+    el.classList.add('active');
+    if (tab === 'today') renderToday();
+    if (tab === 'schedule') renderSchedule();
+    if (tab === 'people') renderPeople();
+  }
+
+  function openModal(id) {
+    document.getElementById(id).classList.add('open');
+    if (id === 'settings-modal') {
+      document.getElementById('ics-url').value = state.icsUrl || '';
+      updateNotifBtn();
+    }
+    if (id === 'template-modal') renderTemplates();
+  }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  async function saveAndSyncIcs() {
+    state.icsUrl = document.getElementById('ics-url').value.trim();
+    saveState();
+    await syncCalendar(true);
+  }
+
+  async function syncCalendar(manual = false) {
+    const statusEl = document.getElementById('sync-status');
+    if (!state.icsUrl) {
+      if (manual && statusEl) {
+        statusEl.className = 'status-box status-err';
+        statusEl.textContent = 'Incolla prima un link .ics valido nelle Impostazioni.';
+      }
+      return;
+    }
+    if (statusEl) {
+      statusEl.className = 'status-box status-load';
+      statusEl.textContent = 'Sincronizzazione con Google Calendar in corso...';
+    }
+    const encoded = encodeURIComponent(state.icsUrl);
+    const proxies = [
+      `https://api.allorigins.win/raw?url=${encoded}`,
+      `https://corsproxy.io/?${encoded}`,
+      `https://api.codetabs.com/v1/proxy?quest=${encoded}`
+    ];
+    let icsText = null;
+    for (const proxyUrl of proxies) {
+      try {
+        const res = await fetch(proxyUrl, { cache: 'no-store' });
+        if (res.ok) {
+          const txt = await res.text();
+          if (txt && txt.includes('BEGIN:VCALENDAR')) { icsText = txt; break; }
+        }
+      } catch (e) {}
+    }
+    if (!icsText) {
+      if (statusEl) {
+        statusEl.className = 'status-box status-err';
+        statusEl.textContent = 'Impossibile scaricare il calendario. Verifica che il link .ics sia corretto e riprova.';
+      }
+      return;
+    }
+    const parsed = parseIcsEvents(icsText);
+    state.calEvents = parsed;
+    state.lastSync = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    saveState();
+    renderToday();
+    if (statusEl) {
+      statusEl.className = 'status-box status-ok';
+      statusEl.textContent = `✓ Sincronizzato alle ${state.lastSync} (${parsed.length} eventi tra oggi e domani).`;
+    }
+  }
+
+  function parseIcsEvents(raw) {
+    const unfolded = raw.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '');
+    const lines = unfolded.split(/\r?\n/);
+    const events = [];
+    let cur = null;
+    const todayStr = getTodayStr();
+    const tomorrowStr = getTomorrowStr();
+
+    for (const line of lines) {
+      if (line === 'BEGIN:VEVENT') cur = {};
+      else if (line === 'END:VEVENT' && cur) {
+        if (cur.dtstart && cur.summary) {
+          expandEventDates(cur, todayStr, tomorrowStr).forEach(item => {
+            events.push({ title: cur.summary, date: item.date, time: item.time, location: cur.location || '' });
+          });
+        }
+        cur = null;
+      } else if (cur) {
+        const sep = line.indexOf(':');
+        if (sep === -1) continue;
+        const baseKey = line.slice(0, sep).split(';')[0];
+        const val = line.slice(sep + 1);
+        if (baseKey === 'SUMMARY') cur.summary = unescapeIcs(val);
+        if (baseKey === 'LOCATION') cur.location = unescapeIcs(val);
+        if (baseKey === 'DTSTART') cur.dtstart = val;
+        if (baseKey === 'RRULE') cur.rrule = val;
+      }
+    }
+    return events.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  }
+
+  function unescapeIcs(str) { return str.replace(/\\n/g, ' ').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\\\/g, '\\'); }
+
+  function parseIcsDateVal(val) {
+    const m = val.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/);
+    if (!m) return null;
+    return { date: `${m[1]}-${m[2]}-${m[3]}`, time: m[4] ? `${m[4]}:${m[5]}` : 'Tutto il giorno' };
+  }
+
+  function expandEventDates(ev, todayStr, tomorrowStr) {
+    const start = parseIcsDateVal(ev.dtstart);
+    if (!start) return [];
+    const results = [];
+    if (start.date === todayStr || start.date === tomorrowStr) { results.push(start); return results; }
+    if (ev.rrule && start.date < tomorrowStr) {
+      const startObj = new Date(start.date + 'T00:00:00');
+      [todayStr, tomorrowStr].forEach(targetStr => {
+        const diffDays = Math.round((new Date(targetStr + 'T00:00:00') - startObj) / 86400000);
+        if (diffDays <= 0) return;
+        if (ev.rrule.includes('FREQ=DAILY')) results.push({ date: targetStr, time: start.time });
+        else if (ev.rrule.includes('FREQ=WEEKLY') && diffDays % 7 === 0) results.push({ date: targetStr, time: start.time });
+        else if (ev.rrule.includes('FREQ=YEARLY') && start.date.slice(5) === targetStr.slice(5)) results.push({ date: targetStr, time: start.time });
+      });
+    }
+    return results;
+  }
+
+  function setCalFilter(f) {
+    calFilter = f;
+    ['all', 'today', 'tomorrow'].forEach(k => document.getElementById('filter-' + k).classList.toggle('active', k === f));
+    renderToday();
+  }
+
+  function renderToday() {
+    const todayStr = getTodayStr();
+    const tomorrowStr = getTomorrowStr();
+    const bdayList = state.people
+      .map(p => ({ ...p, days: daysUntilBirthday(p.bday) }))
+      .filter(p => p.days === 0 || p.days === 1)
+      .sort((a, b) => a.days - b.days);
+
+    const bdayEl = document.getElementById('today-birthdays');
+    bdayEl.innerHTML = bdayList.length === 0
+      ? `<div class="empty-box" style="padding:16px;">Nessun compleanno oggi o domani</div>`
+      : bdayList.map(p => {
+          const initials = p.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+          const badge = p.days === 0 ? `<span class="badge badge-today">🎂 Oggi</span>` : `<span class="badge badge-tomorrow">🎈 Domani</span>`;
+          return `<div class="card bday-row"><div class="bday-left"><div class="avatar">${initials}</div><div style="font-weight:700; font-size:15px;">${escapeHtml(p.name)}</div></div>${badge}</div>`;
+        }).join('');
+
+    let events = state.calEvents.filter(e => e.date === todayStr || e.date === tomorrowStr);
+    if (calFilter === 'today') events = events.filter(e => e.date === todayStr);
+    if (calFilter === 'tomorrow') events = events.filter(e => e.date === tomorrowStr);
+
+    const calEl = document.getElementById('today-calendar');
+    if (events.length === 0) {
+      const msg = state.icsUrl ? 'Nessun impegno in calendario per questo filtro.' : 'Collega il tuo Google Calendar dalle Impostazioni ⚙️ per vedere qui gli impegni di oggi e domani.';
+      calEl.innerHTML = `<div class="empty-box">${msg}</div>`;
+    } else {
+      calEl.innerHTML = events.map(ev => {
+        const isTomorrow = ev.date === tomorrowStr;
+        return `<div class="card cal-row"><div class="cal-bar ${isTomorrow ? 'tomorrow' : ''}"></div><div><div class="cal-time">${isTomorrow ? 'Domani' : 'Oggi'} · ${escapeHtml(ev.time)}</div><div class="cal-title">${escapeHtml(ev.title)}</div>${ev.location ? `<div class="cal-sub">📍 ${escapeHtml(ev.location)}</div>` : ''}</div></div>`;
+      }).join('');
+    }
+
+    const alertArea = document.getElementById('top-alert-area');
+    if (bdayList.length > 0) {
+      const first = bdayList[0];
+      const txt = first.days === 0 ? `🎂 Oggi è il compleanno di ${first.name}!` : `🎈 Domani è il compleanno di ${first.name}!`;
+      alertArea.innerHTML = `<div class="banner-alert"><span>${escapeHtml(txt)}</span></div>`;
+    } else alertArea.innerHTML = '';
+  }
+
+  function openTaskModal() {
+    document.getElementById('task-title').value = '';
+    document.getElementById('task-time').value = '';
+    document.getElementById('task-prio').value = '2';
+    document.getElementById('task-person').innerHTML = `<option value="">Nessuna persona</option>` +
+      state.people.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+    openModal('task-modal');
+  }
+
+  function saveTask() {
+    const title = document.getElementById('task-title').value.trim();
+    if (!title) return;
+    state.tasks.push({
+      id: Date.now().toString(),
+      date: document.getElementById('schedule-date').value || getTodayStr(),
+      title,
+      prio: Number(document.getElementById('task-prio').value),
+      time: document.getElementById('task-time').value,
+      personId: document.getElementById('task-person').value,
+      done: false
+    });
+    saveState(); closeModal('task-modal'); renderSchedule();
+  }
+
+  function toggleTask(id) { const t = state.tasks.find(x => x.id === id); if (t) t.done = !t.done; saveState(); renderSchedule(); }
+  function snoozeTask(id) {
+    const t = state.tasks.find(x => x.id === id); if (!t) return;
+    const d = new Date(t.date + 'T00:00:00'); d.setDate(d.getDate() + 1); t.date = localIsoDate(d);
+    saveState(); renderSchedule();
+  }
+  function deleteTask(id) { state.tasks = state.tasks.filter(x => x.id !== id); saveState(); renderSchedule(); }
+
+  function renderSchedule() {
+    const date = document.getElementById('schedule-date').value || getTodayStr();
+    const list = state.tasks.filter(t => t.date === date)
+      .sort((a, b) => (a.done - b.done) || (a.prio - b.prio) || (a.time || '99:99').localeCompare(b.time || '99:99'));
+    const el = document.getElementById('schedule-list');
+    if (list.length === 0) { el.innerHTML = `<div class="empty-box">Nessuna attività pianificata per questa data.</div>`; return; }
+    const prioLabels = { 1: 'Alta', 2: 'Media', 3: 'Bassa' };
+    el.innerHTML = list.map(t => {
+      const person = state.people.find(p => p.id === t.personId);
+      return `<div class="card task-row ${t.done ? 'done' : ''}"><button class="check-btn" onclick="toggleTask('${t.id}')">${t.done ? '✓' : ''}</button><div class="task-info"><div class="task-title">${escapeHtml(t.title)}</div><div class="task-meta"><span class="prio-tag prio-${t.prio}">${prioLabels[t.prio]}</span>${t.time ? `<span style="font-size:12px; color:var(--muted);">🕒 ${t.time}</span>` : ''}${person ? `<span style="font-size:12px; color:var(--primary); font-weight:600;">👤 ${escapeHtml(person.name)}</span>` : ''}</div></div>${!t.done ? `<button class="mini-btn" onclick="snoozeTask('${t.id}')">Domani ➔</button>` : ''}<button class="mini-btn" onclick="deleteTask('${t.id}')">✕</button></div>`;
+    }).join('');
+  }
+
+  function saveTemplate() {
+    const name = document.getElementById('tpl-name').value.trim();
+    const date = document.getElementById('schedule-date').value || getTodayStr();
+    const items = state.tasks.filter(t => t.date === date);
+    if (!name || items.length === 0) return;
+    state.templates.push({ id: Date.now().toString(), name, items: items.map(({ title, prio, time, personId }) => ({ title, prio, time, personId })) });
+    document.getElementById('tpl-name').value = '';
+    saveState(); renderTemplates();
+  }
+
+  function applyTemplate(id) {
+    const tpl = state.templates.find(x => x.id === id);
+    const date = document.getElementById('schedule-date').value || getTodayStr();
+    if (!tpl) return;
+    tpl.items.forEach((it, idx) => state.tasks.push({ ...it, id: (Date.now() + idx).toString(), date, done: false }));
+    saveState(); closeModal('template-modal'); renderSchedule();
+  }
+
+  function renderTemplates() {
+    const el = document.getElementById('template-list');
+    el.innerHTML = state.templates.length === 0
+      ? `<div style="font-size:13px; color:var(--muted); text-align:center;">Nessun modello salvato.</div>`
+      : state.templates.map(tpl => `<div class="card" style="background:var(--bg); display:flex; justify-content:space-between; align-items:center;"><div><div style="font-weight:700;">${escapeHtml(tpl.name)}</div><div style="font-size:12px; color:var(--muted);">${tpl.items.length} attività</div></div><button class="btn-primary" style="width:auto; padding:8px 14px;" onclick="applyTemplate('${tpl.id}')">Carica</button></div>`).join('');
+  }
+
+  function openPersonModal(id = null) {
+    const p = id ? state.people.find(x => x.id === id) : null;
+    document.getElementById('person-modal-title').textContent = p ? 'Modifica Persona' : 'Nuova Persona';
+    document.getElementById('person-id').value = p ? p.id : '';
+    document.getElementById('person-name').value = p ? p.name : '';
+    document.getElementById('person-bday').value = p ? p.bday : '';
+    document.getElementById('person-notes').value = p ? p.notes : '';
+    openModal('person-modal');
+  }
+
+  function savePerson() {
+    const name = document.getElementById('person-name').value.trim();
+    const bday = document.getElementById('person-bday').value;
+    if (!name || !bday) return;
+    const id = document.getElementById('person-id').value;
+    const notes = document.getElementById('person-notes').value.trim();
+    if (id) {
+      const idx = state.people.findIndex(x => x.id === id);
+      if (idx > -1) state.people[idx] = { id, name, bday, notes };
+    } else state.people.push({ id: Date.now().toString(), name, bday, notes });
+    saveState(); closeModal('person-modal'); renderPeople(); renderToday();
+  }
+
+  function deletePerson(id) { state.people = state.people.filter(x => x.id !== id); saveState(); renderPeople(); renderToday(); }
+
+  function renderPeople() {
+    const sorted = [...state.people].sort((a, b) => daysUntilBirthday(a.bday) - daysUntilBirthday(b.bday));
+    const el = document.getElementById('people-list');
+    if (sorted.length === 0) { el.innerHTML = `<div class="empty-box">Nessuna persona salvata.</div>`; return; }
+    el.innerHTML = sorted.map(p => {
+      const days = daysUntilBirthday(p.bday);
+      const badge = days === 0 ? `<span class="badge badge-today">🎂 Oggi!</span>` : days === 1 ? `<span class="badge badge-tomorrow">🎈 Domani</span>` : `<span class="badge badge-soon">Tra ${days} gg</span>`;
+      const [, m, d] = p.bday.split('-');
+      return `<div class="card"><div style="display:flex; justify-content:space-between; align-items:center;"><div><div style="font-weight:700; font-size:16px;">${escapeHtml(p.name)}</div><div style="font-size:12px; color:var(--muted);">Compleanno: ${d}/${m}</div></div>${badge}</div>${p.notes ? `<div style="margin-top:8px; padding:8px 10px; background:var(--bg); border-radius:10px; font-size:13px;">💡 ${escapeHtml(p.notes)}</div>` : ''}<div style="display:flex; gap:8px; margin-top:10px; justify-content:flex-end;"><button class="mini-btn" onclick="openPersonModal('${p.id}')">Modifica</button><button class="mini-btn" onclick="deletePerson('${p.id}')">Elimina</button></div></div>`;
+    }).join('');
+  }
+
+  function updateNotifBtn() {
+    const btn = document.getElementById('notif-btn');
+    if (!('Notification' in window)) { btn.textContent = 'Notifiche non supportate'; return; }
+    if (Notification.permission === 'granted') btn.textContent = '✓ Notifiche Attive';
+    else if (Notification.permission === 'denied') btn.textContent = 'Notifiche bloccate su iOS';
+    else btn.textContent = 'Attiva Notifiche Browser';
+  }
+
+  async function requestNotifPermission() {
+    if (!('Notification' in window)) return;
+    await Notification.requestPermission();
+    updateNotifBtn();
+    triggerStartupNotifications();
+  }
+
+  function triggerStartupNotifications() {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const notifiedKey = 'rm_notified_' + getTodayStr();
+    if (localStorage.getItem(notifiedKey)) return;
+    const upcomingBdays = state.people.map(p => ({ ...p, days: daysUntilBirthday(p.bday) })).filter(p => p.days === 0 || p.days === 1);
+    if (upcomingBdays.length > 0) {
+      const msg = upcomingBdays.map(p => p.days === 0 ? `Oggi è il compleanno di ${p.name}` : `Domani è il compleanno di ${p.name}`).join(' · ');
+      new Notification('Remind Me', { body: msg });
+      localStorage.setItem(notifiedKey, '1');
+    }
+  }
+
+  function escapeHtml(str) { return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s])); }
+
+  document.getElementById('header-date').textContent = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+  document.getElementById('schedule-date').value = getTodayStr();
+  renderToday();
+  if (state.icsUrl) syncCalendar(false);
+  triggerStartupNotifications();
+</script>
+</body>
+</html>
