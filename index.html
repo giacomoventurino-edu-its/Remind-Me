@@ -345,9 +345,9 @@
       <button class="icon-btn" onclick="closeModal('settings-modal')">✕</button>
     </div>
     <div class="card" style="background:var(--bg); box-shadow:none;">
-      <label>Collegamento Google Calendar (.ics)</label>
-      <p style="font-size:12px; color:var(--muted); margin:2px 0 8px;">Su Google Calendar (da PC): Impostazioni &gt; Integra calendario &gt; <b>Indirizzo segreto in formato iCal</b>.</p>
-      <input type="url" id="ics-url" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" />
+      <label>Link Calendario (Cloudflare Worker o .ics)</label>
+      <p style="font-size:12px; color:var(--muted); margin:2px 0 8px;">Incolla il link del tuo Worker Cloudflare (es. <code>https://gcal-proxy...workers.dev</code>).</p>
+      <input type="url" id="ics-url" placeholder="https://gcal-proxy.tuonome.workers.dev" />
       <button class="btn-primary" onclick="saveAndSyncIcs()">Salva e Sincronizza</button>
       <div id="sync-status" class="status-box"></div>
     </div>
@@ -373,7 +373,7 @@
 
   const STORAGE_KEY = 'remind_me_v2';
   let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
-    icsUrl: '', fastProxyIdx: 0, calEvents: [], lastSync: null, people: [], tasks: [], templates: []
+    icsUrl: '', calEvents: [], lastSync: null, people: [], tasks: [], templates: []
   };
   let calFilter = 'all';
 
@@ -415,34 +415,27 @@
   }
   function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
-  // --- FAST PARALLEL RACE SYNC ---
-  async function saveAndSyncIcs() {
-    state.icsUrl = document.getElementById('ics-url').value.trim();
-    saveState();
-    await syncCalendar(true);
+  function cleanUrlInput(raw) {
+    return raw.trim().replace(/^\[+|\]+$/g, '').trim();
   }
 
-  function fetchWithTimeout(url, ms = 6500) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), ms);
-    return fetch(url, { cache: 'no-store', signal: ctrl.signal })
-      .then(async res => {
-        clearTimeout(timer);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const txt = await res.text();
-        if (!txt || !txt.includes('BEGIN:VCALENDAR')) throw new Error('Invalid ICS');
-        return txt;
-      })
-      .catch(err => { clearTimeout(timer); throw err; });
+  async function saveAndSyncIcs() {
+    const cleaned = cleanUrlInput(document.getElementById('ics-url').value);
+    document.getElementById('ics-url').value = cleaned;
+    state.icsUrl = cleaned;
+    saveState();
+    await syncCalendar(true);
   }
 
   async function syncCalendar(manual = false) {
     const statusEl = document.getElementById('sync-status');
     const refreshBtn = document.getElementById('refresh-btn');
-    if (!state.icsUrl) {
+    const cleanUrl = cleanUrlInput(state.icsUrl || '');
+
+    if (!cleanUrl || !cleanUrl.startsWith('http')) {
       if (manual && statusEl) {
         statusEl.className = 'status-box status-err';
-        statusEl.textContent = 'Incolla prima un link .ics valido nelle Impostazioni.';
+        statusEl.textContent = 'Link non valido. Assicurati che inizi con https:// senza parentesi.';
       }
       return;
     }
@@ -450,20 +443,35 @@
     if (refreshBtn) refreshBtn.classList.add('spinning');
     if (statusEl && manual) {
       statusEl.className = 'status-box status-load';
-      statusEl.textContent = 'Sincronizzazione rapida in corso...';
+      statusEl.textContent = 'Sincronizzazione in corso...';
     }
-
-    const encoded = encodeURIComponent(state.icsUrl);
-    const proxyUrls = [
-      `https://corsproxy.io/?${encoded}`,
-      `https://api.allorigins.win/raw?url=${encoded}`,
-      `https://api.codetabs.com/v1/proxy?quest=${encoded}`
-    ];
 
     let icsText = null;
     try {
-      // Lancia tutti e 3 i proxy contemporaneamente: vince il primo che risponde!
-      icsText = await Promise.any(proxyUrls.map(u => fetchWithTimeout(u, 7000)));
+      const isGoogleDirect = cleanUrl.includes('calendar.google.com');
+      if (!isGoogleDirect) {
+        // Collegamento diretto istantaneo al tuo Worker Cloudflare!
+        const res = await fetch(cleanUrl, { cache: 'no-store' });
+        if (res.ok) {
+          const txt = await res.text();
+          if (txt && txt.includes('BEGIN:VCALENDAR')) icsText = txt;
+        }
+      } else {
+        const encoded = encodeURIComponent(cleanUrl);
+        const proxies = [
+          `https://corsproxy.io/?${encoded}`,
+          `https://api.allorigins.win/raw?url=${encoded}`,
+          `https://api.codetabs.com/v1/proxy?quest=${encoded}`
+        ];
+        icsText = await Promise.any(proxies.map(u =>
+          fetch(u, { cache: 'no-store' }).then(async r => {
+            if (!r.ok) throw new Error();
+            const t = await r.text();
+            if (!t.includes('BEGIN:VCALENDAR')) throw new Error();
+            return t;
+          })
+        ));
+      }
     } catch (e) {
       icsText = null;
     }
@@ -473,7 +481,7 @@
     if (!icsText) {
       if (statusEl && manual) {
         statusEl.className = 'status-box status-err';
-        statusEl.textContent = 'Connessione lenta o link non valido. Riprova tra qualche secondo.';
+        statusEl.textContent = 'Nessun calendario trovato a questo link. Verifica di aver inserito il link .ics dentro il Worker Cloudflare e premuto Deploy.';
       }
       return;
     }
@@ -486,11 +494,10 @@
 
     if (statusEl && manual) {
       statusEl.className = 'status-box status-ok';
-      statusEl.textContent = `✓ Aggiornato alle ${state.lastSync} (${parsed.length} eventi tra oggi e domani).`;
+      statusEl.textContent = `✓ Sincronizzato alle ${state.lastSync} (${parsed.length} eventi tra oggi e domani).`;
     }
   }
 
-  // Parser veloce: isola solo i blocchi VEVENT e salta subito quelli vecchi non ricorrenti
   function parseIcsFast(raw) {
     const unfolded = raw.replace(/\r?\n[ \t]/g, '');
     const blocks = unfolded.split('BEGIN:VEVENT');
@@ -503,7 +510,6 @@
     for (let i = 1; i < blocks.length; i++) {
       const block = blocks[i];
       const hasRrule = block.includes('RRULE:');
-      // Filtro ultra-rapido: se non è ricorrente e non contiene la data di oggi o domani, salta subito!
       if (!hasRrule && !block.includes(todayCompact) && !block.includes(tomorrowCompact)) continue;
 
       const lines = block.split(/\r?\n/);
