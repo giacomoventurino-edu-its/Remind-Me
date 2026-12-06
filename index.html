@@ -82,6 +82,8 @@
       font-size: 17px;
     }
     .icon-btn:active { transform: scale(0.94); }
+    .spinning { animation: spin 0.8s linear infinite; }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
 
     main { padding: 8px 18px 20px; max-width: 560px; margin: 0 auto; }
     .view { display: none; animation: fadeIn 0.18s ease; }
@@ -226,7 +228,7 @@
     <div class="subtitle" id="header-date"></div>
   </div>
   <div class="header-actions">
-    <button class="icon-btn" onclick="syncCalendar(true)" title="Aggiorna Calendario">↻</button>
+    <button class="icon-btn" id="refresh-btn" onclick="syncCalendar(true)" title="Aggiorna Calendario">↻</button>
     <button class="icon-btn" onclick="openModal('settings-modal')" title="Impostazioni">⚙️</button>
   </div>
 </header>
@@ -371,7 +373,7 @@
 
   const STORAGE_KEY = 'remind_me_v2';
   let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
-    icsUrl: '', calEvents: [], lastSync: null, people: [], tasks: [], templates: []
+    icsUrl: '', fastProxyIdx: 0, calEvents: [], lastSync: null, people: [], tasks: [], templates: []
   };
   let calFilter = 'all';
 
@@ -413,14 +415,30 @@
   }
   function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
+  // --- FAST PARALLEL RACE SYNC ---
   async function saveAndSyncIcs() {
     state.icsUrl = document.getElementById('ics-url').value.trim();
     saveState();
     await syncCalendar(true);
   }
 
+  function fetchWithTimeout(url, ms = 6500) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    return fetch(url, { cache: 'no-store', signal: ctrl.signal })
+      .then(async res => {
+        clearTimeout(timer);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const txt = await res.text();
+        if (!txt || !txt.includes('BEGIN:VCALENDAR')) throw new Error('Invalid ICS');
+        return txt;
+      })
+      .catch(err => { clearTimeout(timer); throw err; });
+  }
+
   async function syncCalendar(manual = false) {
     const statusEl = document.getElementById('sync-status');
+    const refreshBtn = document.getElementById('refresh-btn');
     if (!state.icsUrl) {
       if (manual && statusEl) {
         statusEl.className = 'status-box status-err';
@@ -428,70 +446,86 @@
       }
       return;
     }
-    if (statusEl) {
+
+    if (refreshBtn) refreshBtn.classList.add('spinning');
+    if (statusEl && manual) {
       statusEl.className = 'status-box status-load';
-      statusEl.textContent = 'Sincronizzazione con Google Calendar in corso...';
+      statusEl.textContent = 'Sincronizzazione rapida in corso...';
     }
+
     const encoded = encodeURIComponent(state.icsUrl);
-    const proxies = [
-      `https://api.allorigins.win/raw?url=${encoded}`,
+    const proxyUrls = [
       `https://corsproxy.io/?${encoded}`,
+      `https://api.allorigins.win/raw?url=${encoded}`,
       `https://api.codetabs.com/v1/proxy?quest=${encoded}`
     ];
+
     let icsText = null;
-    for (const proxyUrl of proxies) {
-      try {
-        const res = await fetch(proxyUrl, { cache: 'no-store' });
-        if (res.ok) {
-          const txt = await res.text();
-          if (txt && txt.includes('BEGIN:VCALENDAR')) { icsText = txt; break; }
-        }
-      } catch (e) {}
+    try {
+      // Lancia tutti e 3 i proxy contemporaneamente: vince il primo che risponde!
+      icsText = await Promise.any(proxyUrls.map(u => fetchWithTimeout(u, 7000)));
+    } catch (e) {
+      icsText = null;
     }
+
+    if (refreshBtn) refreshBtn.classList.remove('spinning');
+
     if (!icsText) {
-      if (statusEl) {
+      if (statusEl && manual) {
         statusEl.className = 'status-box status-err';
-        statusEl.textContent = 'Impossibile scaricare il calendario. Verifica che il link .ics sia corretto e riprova.';
+        statusEl.textContent = 'Connessione lenta o link non valido. Riprova tra qualche secondo.';
       }
       return;
     }
-    const parsed = parseIcsEvents(icsText);
+
+    const parsed = parseIcsFast(icsText);
     state.calEvents = parsed;
     state.lastSync = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     saveState();
     renderToday();
-    if (statusEl) {
+
+    if (statusEl && manual) {
       statusEl.className = 'status-box status-ok';
-      statusEl.textContent = `✓ Sincronizzato alle ${state.lastSync} (${parsed.length} eventi tra oggi e domani).`;
+      statusEl.textContent = `✓ Aggiornato alle ${state.lastSync} (${parsed.length} eventi tra oggi e domani).`;
     }
   }
 
-  function parseIcsEvents(raw) {
-    const unfolded = raw.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '');
-    const lines = unfolded.split(/\r?\n/);
+  // Parser veloce: isola solo i blocchi VEVENT e salta subito quelli vecchi non ricorrenti
+  function parseIcsFast(raw) {
+    const unfolded = raw.replace(/\r?\n[ \t]/g, '');
+    const blocks = unfolded.split('BEGIN:VEVENT');
     const events = [];
-    let cur = null;
     const todayStr = getTodayStr();
     const tomorrowStr = getTomorrowStr();
+    const todayCompact = todayStr.replace(/-/g, '');
+    const tomorrowCompact = tomorrowStr.replace(/-/g, '');
 
-    for (const line of lines) {
-      if (line === 'BEGIN:VEVENT') cur = {};
-      else if (line === 'END:VEVENT' && cur) {
-        if (cur.dtstart && cur.summary) {
-          expandEventDates(cur, todayStr, tomorrowStr).forEach(item => {
-            events.push({ title: cur.summary, date: item.date, time: item.time, location: cur.location || '' });
-          });
-        }
-        cur = null;
-      } else if (cur) {
+    for (let i = 1; i < blocks.length; i++) {
+      const block = blocks[i];
+      const hasRrule = block.includes('RRULE:');
+      // Filtro ultra-rapido: se non è ricorrente e non contiene la data di oggi o domani, salta subito!
+      if (!hasRrule && !block.includes(todayCompact) && !block.includes(tomorrowCompact)) continue;
+
+      const lines = block.split(/\r?\n/);
+      let summary = '', location = '', dtstart = '', rrule = '';
+
+      for (let j = 0; j < lines.length; j++) {
+        const line = lines[j];
+        if (line === 'END:VEVENT') break;
         const sep = line.indexOf(':');
         if (sep === -1) continue;
-        const baseKey = line.slice(0, sep).split(';')[0];
+        const key = line.slice(0, sep).split(';')[0];
         const val = line.slice(sep + 1);
-        if (baseKey === 'SUMMARY') cur.summary = unescapeIcs(val);
-        if (baseKey === 'LOCATION') cur.location = unescapeIcs(val);
-        if (baseKey === 'DTSTART') cur.dtstart = val;
-        if (baseKey === 'RRULE') cur.rrule = val;
+        if (key === 'SUMMARY') summary = unescapeIcs(val);
+        else if (key === 'LOCATION') location = unescapeIcs(val);
+        else if (key === 'DTSTART') dtstart = val;
+        else if (key === 'RRULE') rrule = val;
+      }
+
+      if (dtstart && summary) {
+        expandEventDates({ dtstart, rrule }, todayStr, tomorrowStr).forEach(item => {
+          events.push({ title: summary, date: item.date, time: item.time, location });
+        });
       }
     }
     return events.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
