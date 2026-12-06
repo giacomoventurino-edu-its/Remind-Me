@@ -24,9 +24,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
 
-  <!-- Google Identity Services (per OAuth Google Calendar opzionale) -->
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
-
   <script>
     tailwind.config = {
       theme: {
@@ -578,13 +575,13 @@
 
       // 1. Compleanni di Oggi e Domani
       const urgentBirthdays = appState.people
-        .map(p => ({ ...p, daysLeft: getDaysUntilBirthday(p.day, p.month) }))
-        .filter(p => p.daysLeft === 0 || p.daysLeft === 1)
-        .sort((a, b) => a.daysLeft - b.daysLeft);
-
-      // 2. Eventi da Google Calendar per oggi (sola lettura)
+      // 2. Eventi da Google Calendar per oggi e prossimi giorni (sola lettura)
+      const tomorrowStr = getLocalDateStr(1);
       const todaysEvents = appState.calendarEvents
         .filter(ev => ev.date === todayStr)
+        .sort((a, b) => (a.startTime || '99:99').localeCompare(b.startTime || '99:99'));
+      const tomorrowsEvents = appState.calendarEvents
+        .filter(ev => ev.date === tomorrowStr)
         .sort((a, b) => (a.startTime || '99:99').localeCompare(b.startTime || '99:99'));
 
       // 3. Schedule di oggi ordinata per: non completati prima, poi Priorità (1 -> 2 -> 3), poi orario
@@ -632,7 +629,15 @@
               <h2 class="text-[15px] font-bold text-ink">Dal tuo Calendario</h2>
               <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-brand-light text-brand">Sola lettura</span>
             </div>
-            <span class="text-[12px] text-muted">${todaysEvents.length} ${todaysEvents.length === 1 ? 'evento' : 'eventi'}</span>
+            <div class="flex items-center gap-2">
+              <span class="text-[12px] text-muted">${todaysEvents.length} oggi</span>
+              <button onclick="syncCalendarEvents(true)" title="Aggiorna calendario"
+                class="w-7 h-7 rounded-full bg-white border border-black/[0.06] shadow-ios flex items-center justify-center text-brand active:scale-90 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+              </button>
+            </div>
           </div>
 
           <div class="bg-white rounded-3xl shadow-ios border border-black/[0.04] divide-y divide-gray-100 overflow-hidden">
@@ -676,6 +681,22 @@
             </div>
           `;
         });
+      }
+
+      if (tomorrowsEvents.length > 0) {
+        html += `
+          <div class="bg-canvas/70 px-4 py-3">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-muted mb-2">In arrivo domani (${tomorrowsEvents.length})</p>
+            <div class="space-y-1.5">
+              ${tomorrowsEvents.map(ev => `
+                <div class="flex items-center justify-between text-[12px]">
+                  <span class="font-medium text-ink truncate pr-2">${escapeHtml(ev.title)}</span>
+                  <span class="text-brand font-semibold shrink-0">${escapeHtml(ev.startTime || 'Tutto il g.')}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
       }
 
       html += `</div></section>`;
@@ -1671,11 +1692,471 @@
     }
 
     /*************************************************************************
+     * 10. IMPOSTAZIONI & SINCRONIZZAZIONE GOOGLE CALENDAR (.ICS MULTI-PROXY)
+     *************************************************************************/
+    let syncStatusState = {
+      status: 'idle', // 'idle' | 'loading' | 'success' | 'error'
+      message: '',
+      detail: ''
+    };
+
+    function formatSyncTimestamp(isoStr) {
+      if (!isoStr) return '';
+      try {
+        const d = new Date(isoStr);
+        return d.toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function renderSyncStatusBox() {
+      const cfg = appState.calendarConfig;
+      if (syncStatusState.status === 'loading') {
+        return `
+          <div class="rounded-2xl p-3.5 bg-brand-light/80 border border-brand/20 flex items-center gap-3 fade-in">
+            <svg class="w-5 h-5 text-brand animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            <div>
+              <p class="text-[12px] font-bold text-brand">Sincronizzazione con Google Calendar in corso...</p>
+              <p class="text-[11px] text-ink/70">Lettura eventi dal feed iCal</p>
+            </div>
+          </div>
+        `;
+      }
+
+      if (syncStatusState.status === 'error') {
+        return `
+          <div class="rounded-2xl p-3.5 bg-coral-light border border-coral/25 fade-in">
+            <p class="text-[12px] font-bold text-coral">⚠️ Errore di sincronizzazione</p>
+            <p class="text-[11px] text-ink/80 mt-0.5 leading-relaxed">${escapeHtml(syncStatusState.message)}</p>
+          </div>
+        `;
+      }
+
+      if (syncStatusState.status === 'success' || (cfg.mode === 'ical' && cfg.icalUrl)) {
+        const todayStr = getLocalDateStr(0);
+        const upcomingCount = appState.calendarEvents.filter(e => e.date >= todayStr).length;
+        const lastTime = formatSyncTimestamp(cfg.lastSync);
+        return `
+          <div class="rounded-2xl p-3.5 bg-emerald-50 border border-emerald-200 fade-in">
+            <p class="text-[12px] font-bold text-emerald-800">✅ Sincronizzato! Trovati ${upcomingCount} eventi futuri dal calendario</p>
+            <p class="text-[11px] text-emerald-700/80 mt-0.5">
+              Totale eventi letti: ${appState.calendarEvents.length}${lastTime ? ` • Aggiornato: ${lastTime}` : ''}
+            </p>
+          </div>
+        `;
+      }
+
+      return '';
+    }
+
+    function openSettingsModal() {
+      const cfg = appState.calendarConfig;
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-[18px] font-bold text-ink">Impostazioni & Calendario</h3>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 text-muted flex items-center justify-center">✕</button>
+        </div>
+
+        <div class="space-y-5">
+          <!-- Collegamento Google Calendar (.ics) -->
+          <div class="bg-canvas rounded-2xl p-4 border border-black/[0.05] space-y-3">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-brand">Sincronizzazione Automatica</span>
+              <h4 class="text-[15px] font-bold text-ink">Collegamento Google Calendar (.ics)</h4>
+              <p class="text-[11px] text-muted mt-1 leading-relaxed">
+                Su Google Calendar (da PC): <em>Impostazioni &gt; Integra calendario &gt; Indirizzo segreto in formato iCal</em>. Incolla il link qui sotto:
+              </p>
+            </div>
+
+            <input type="url" id="settings-ical-url" value="${escapeHtml(cfg.icalUrl)}"
+              placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"
+              class="w-full px-3.5 py-3 rounded-xl bg-white border border-black/10 text-[12px] focus:outline-none focus:border-brand" />
+
+            <div class="flex gap-2">
+              <button onclick="saveAndSyncIcal()"
+                class="flex-1 py-3 rounded-xl bg-brand text-white text-[13px] font-semibold shadow-ios active:scale-[0.99] transition">
+                Salva e Sincronizza
+              </button>
+              <label class="px-3.5 py-3 rounded-xl bg-white border border-black/10 text-[12px] font-semibold text-ink cursor-pointer flex items-center justify-center active:scale-95 transition">
+                Carica .ics
+                <input type="file" accept=".ics,text/calendar" onchange="handleIcsFileUpload(event)" class="sr-only" />
+              </label>
+            </div>
+
+            <!-- Box di Stato Sincronizzazione -->
+            <div id="sync-status-box">
+              ${renderSyncStatusBox()}
+            </div>
+          </div>
+
+          <!-- Guida Installazione su iPhone -->
+          <div class="bg-brand-light/70 border border-brand/15 rounded-2xl p-3.5">
+            <h4 class="text-[13px] font-bold text-brand mb-1">📲 Installa Remind Me su iPhone</h4>
+            <p class="text-[12px] text-ink/80 leading-relaxed">
+              Apri questa pagina in <strong>Safari</strong>, tocca il tasto <strong>Condividi</strong> (quadrato con freccia in su) e scegli <strong>"Aggiungi alla schermata Home"</strong>.
+            </p>
+          </div>
+
+          <!-- Ripristino dati -->
+          <div class="pt-2 border-t border-gray-100 flex items-center justify-between">
+            <span class="text-[12px] text-muted">Dati salvati localmente sul dispositivo</span>
+            <button onclick="resetDemoData()" class="text-[12px] font-semibold text-coral">Ripristina demo</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function updateSettingsSyncBoxUI() {
+      const box = document.getElementById('sync-status-box');
+      if (box) {
+        box.innerHTML = renderSyncStatusBox();
+      }
+    }
+
+    async function saveAndSyncIcal() {
+      const inputEl = document.getElementById('settings-ical-url');
+      const url = inputEl ? inputEl.value.trim() : appState.calendarConfig.icalUrl;
+      appState.calendarConfig.icalUrl = url;
+      appState.calendarConfig.mode = url ? 'ical' : 'demo';
+      saveState();
+      await syncCalendarEvents(true);
+    }
+
+    async function fetchIcsThroughProxyCascade(targetUrl) {
+      // Lista di proxy CORS affidabili provati in cascata con cache-buster
+      const cacheBuster = `_t=${Date.now()}`;
+      const urlWithBuster = targetUrl.includes('?') ? `${targetUrl}&${cacheBuster}` : `${targetUrl}?${cacheBuster}`;
+
+      const proxies = [
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(urlWithBuster)}`,
+        `https://corsproxy.io/?${encodeURIComponent(urlWithBuster)}`,
+        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`
+      ];
+
+      let lastError = null;
+      for (const proxyUrl of proxies) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 12000);
+          const response = await fetch(proxyUrl, { signal: controller.signal });
+          clearTimeout(timeoutId);
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          const text = await response.text();
+          if (text && text.includes('BEGIN:VCALENDAR')) {
+            return text;
+          }
+          throw new Error('Risposta non valida (non contiene dati iCalendar)');
+        } catch (err) {
+          lastError = err;
+          console.warn('Proxy fallito, provo il successivo:', proxyUrl, err);
+        }
+      }
+      throw lastError || new Error('Tutti i proxy di connessione non hanno risposto');
+    }
+
+    async function syncCalendarEvents(notify = false) {
+      const syncIcon = document.getElementById('sync-icon');
+      const statusDot = document.getElementById('calendar-status-dot');
+      if (syncIcon) syncIcon.classList.add('animate-spin');
+
+      const url = appState.calendarConfig.icalUrl;
+      if (!url) {
+        syncStatusState = { status: 'idle', message: '', detail: '' };
+        updateSettingsSyncBoxUI();
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
+        if (notify) showToast('Incolla prima il link .ics nelle impostazioni', 'info');
+        return;
+      }
+
+      syncStatusState = { status: 'loading', message: 'Sincronizzazione in corso...', detail: '' };
+      updateSettingsSyncBoxUI();
+
+      try {
+        const icsText = await fetchIcsThroughProxyCascade(url);
+        const parsedEvents = parseIcsContent(icsText);
+
+        appState.calendarEvents = parsedEvents;
+        appState.calendarConfig.mode = 'ical';
+        appState.calendarConfig.lastSync = new Date().toISOString();
+        saveState();
+
+        const todayStr = getLocalDateStr(0);
+        const upcomingCount = parsedEvents.filter(e => e.date >= todayStr).length;
+
+        syncStatusState = {
+          status: 'success',
+          message: `Sincronizzato! Trovati ${upcomingCount} eventi futuri dal calendario`,
+          detail: ''
+        };
+        if (statusDot) {
+          statusDot.classList.remove('bg-coral', 'bg-amber');
+          statusDot.classList.add('bg-emerald-500');
+        }
+
+        updateSettingsSyncBoxUI();
+        renderCurrentView();
+        if (notify) showToast(`Sincronizzati ${upcomingCount} eventi futuri!`, 'success');
+      } catch (err) {
+        console.error('Errore sync iCal:', err);
+        syncStatusState = {
+          status: 'error',
+          message: `Impossibile scaricare il calendario (${err.message || 'rete non raggiungibile'}). Verifica che l'indirizzo segreto .ics sia corretto o riprova tra poco.`,
+          detail: ''
+        };
+        if (statusDot) {
+          statusDot.classList.remove('bg-emerald-500');
+          statusDot.classList.add('bg-coral');
+        }
+        updateSettingsSyncBoxUI();
+        if (notify) showToast('Errore sincronizzazione calendario', 'error');
+      } finally {
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
+      }
+    }
+
+    function handleIcsFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const parsed = parseIcsContent(evt.target.result);
+        appState.calendarEvents = parsed;
+        appState.calendarConfig.mode = 'ical';
+        appState.calendarConfig.lastSync = new Date().toISOString();
+        saveState();
+
+        const todayStr = getLocalDateStr(0);
+        const upcomingCount = parsed.filter(ev => ev.date >= todayStr).length;
+        syncStatusState = {
+          status: 'success',
+          message: `Importati ${upcomingCount} eventi futuri dal file .ics`,
+          detail: ''
+        };
+        updateSettingsSyncBoxUI();
+        renderCurrentView();
+        showToast(`Importati ${parsed.length} eventi dal file .ics!`, 'success');
+      };
+      reader.readAsText(file);
+    }
+
+    /*************************************************************************
+     * PARSER ICALENDAR (.ICS) ROBUSTO (RFC 5545 + UNFOLDING + RICORRENZE)
+     *************************************************************************/
+    function unfoldIcsLines(rawText) {
+      // Secondo RFC 5545, le righe che iniziano con spazio o tab continuano la riga precedente
+      return rawText
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .replace(/\n[ \t]/g, '');
+    }
+
+    function unescapeIcsText(val) {
+      if (!val) return '';
+      return val
+        .replace(/\\n/gi, ' ')
+        .replace(/\\,/g, ',')
+        .replace(/\\;/g, ';')
+        .replace(/\\\\/g, '\\')
+        .trim();
+    }
+
+    function parseIcsContent(rawIcsText) {
+      const unfolded = unfoldIcsLines(rawIcsText);
+      const events = [];
+      const blocks = unfolded.split('BEGIN:VEVENT');
+
+      // Finestra temporale per espansione ricorrenze: da 7 giorni fa a 90 giorni avanti
+      const windowStart = new Date();
+      windowStart.setDate(windowStart.getDate() - 7);
+      windowStart.setHours(0, 0, 0, 0);
+
+      const windowEnd = new Date();
+      windowEnd.setDate(windowEnd.getDate() + 90);
+      windowEnd.setHours(23, 59, 59, 999);
+
+      for (let i = 1; i < blocks.length; i++) {
+        const block = blocks[i].split('END:VEVENT')[0];
+        const lines = block.split('\n');
+
+        let summary = '';
+        let dtStartRaw = '';
+        let dtEndRaw = '';
+        let location = '';
+        let description = '';
+        let rrule = '';
+
+        for (const line of lines) {
+          if (line.startsWith('SUMMARY')) {
+            summary = unescapeIcsText(line.substring(line.indexOf(':') + 1));
+          } else if (line.startsWith('DTSTART')) {
+            dtStartRaw = line.substring(line.indexOf(':') + 1).trim();
+          } else if (line.startsWith('DTEND')) {
+            dtEndRaw = line.substring(line.indexOf(':') + 1).trim();
+          } else if (line.startsWith('LOCATION')) {
+            location = unescapeIcsText(line.substring(line.indexOf(':') + 1));
+          } else if (line.startsWith('DESCRIPTION')) {
+            description = unescapeIcsText(line.substring(line.indexOf(':') + 1));
+          } else if (line.startsWith('RRULE')) {
+            rrule = line.substring(line.indexOf(':') + 1).trim();
+          }
+        }
+
+        if (!summary || !dtStartRaw) continue;
+
+        const startParsed = parseIcsDateTime(dtStartRaw);
+        const endParsed = dtEndRaw ? parseIcsDateTime(dtEndRaw) : { time: '' };
+
+        if (!rrule) {
+          events.push({
+            id: `ics_${i}_${startParsed.date}`,
+            date: startParsed.date,
+            startTime: startParsed.time,
+            endTime: endParsed.time,
+            title: summary,
+            location,
+            description,
+            source: 'Google Calendar'
+          });
+        } else {
+          // Espansione eventi ricorrenti (DAILY, WEEKLY, MONTHLY, YEARLY)
+          const expandedDates = expandRruleOccurrences(startParsed.dateObj, rrule, windowStart, windowEnd);
+          expandedDates.forEach((occDate, idx) => {
+            const occDateStr = `${occDate.getFullYear()}-${String(occDate.getMonth() + 1).padStart(2, '0')}-${String(occDate.getDate()).padStart(2, '0')}`;
+            events.push({
+              id: `ics_${i}_rec_${idx}_${occDateStr}`,
+              date: occDateStr,
+              startTime: startParsed.time,
+              endTime: endParsed.time,
+              title: summary,
+              location,
+              description,
+              source: 'Google Calendar'
+            });
+          });
+        }
+      }
+
+      return events;
+    }
+
+    function parseIcsDateTime(raw) {
+      const clean = raw.replace(/[^0-9TZ]/g, '');
+      const year = parseInt(clean.slice(0, 4), 10);
+      const month = parseInt(clean.slice(4, 6), 10);
+      const day = parseInt(clean.slice(6, 8), 10);
+
+      let dateObj;
+      let time = '';
+
+      if (clean.includes('T') && clean.length >= 13) {
+        const hour = parseInt(clean.slice(9, 11), 10);
+        const min = parseInt(clean.slice(11, 13), 10);
+        if (clean.endsWith('Z')) {
+          dateObj = new Date(Date.UTC(year, month - 1, day, hour, min));
+        } else {
+          dateObj = new Date(year, month - 1, day, hour, min);
+        }
+        time = `${String(dateObj.getHours()).padStart(2, '0')}:${String(dateObj.getMinutes()).padStart(2, '0')}`;
+      } else {
+        dateObj = new Date(year, month - 1, day, 0, 0, 0);
+      }
+
+      const dateStr = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
+      return { date: dateStr, time, dateObj };
+    }
+
+    function expandRruleOccurrences(startDateObj, rruleStr, windowStart, windowEnd) {
+      const results = [];
+      if (!startDateObj || isNaN(startDateObj.getTime())) return results;
+
+      const parts = {};
+      rruleStr.split(';').forEach(p => {
+        const [k, v] = p.split('=');
+        if (k && v) parts[k.toUpperCase()] = v.toUpperCase();
+      });
+
+      const freq = parts['FREQ'];
+      const interval = parseInt(parts['INTERVAL'] || '1', 10);
+      const countLimit = parts['COUNT'] ? parseInt(parts['COUNT'], 10) : 500;
+      let untilDate = windowEnd;
+      if (parts['UNTIL']) {
+        const parsedUntil = parseIcsDateTime(parts['UNTIL']).dateObj;
+        if (parsedUntil < untilDate) untilDate = parsedUntil;
+      }
+
+      const dayMap = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+      const byDayList = parts['BYDAY']
+        ? parts['BYDAY'].split(',').map(d => dayMap[d.slice(-2)]).filter(n => n !== undefined)
+        : null;
+
+      let cursor = new Date(startDateObj.getTime());
+      let generatedCount = 0;
+
+      // Per evitare cicli infiniti su eventi molto vecchi, avanziamo velocemente vicino a windowStart se possibile
+      if (freq === 'YEARLY' && cursor.getFullYear() < windowStart.getFullYear() - 1) {
+        cursor.setFullYear(windowStart.getFullYear() - 1);
+      }
+
+      while (cursor <= untilDate && generatedCount < countLimit) {
+        if (freq === 'WEEKLY' && byDayList && byDayList.length > 0) {
+          // Controlla i giorni della settimana corrente
+          const weekStart = new Date(cursor.getTime());
+          for (let d = 0; d < 7; d++) {
+            const candidate = new Date(weekStart.getTime());
+            candidate.setDate(weekStart.getDate() + d);
+            if (candidate >= startDateObj && candidate <= untilDate && byDayList.includes(candidate.getDay())) {
+              if (candidate >= windowStart) {
+                results.push(new Date(candidate.getTime()));
+              }
+              generatedCount++;
+            }
+          }
+          cursor.setDate(cursor.getDate() + 7 * interval);
+        } else {
+          if (cursor >= windowStart) {
+            results.push(new Date(cursor.getTime()));
+          }
+          generatedCount++;
+
+          if (freq === 'DAILY') {
+            cursor.setDate(cursor.getDate() + interval);
+          } else if (freq === 'WEEKLY') {
+            cursor.setDate(cursor.getDate() + 7 * interval);
+          } else if (freq === 'MONTHLY') {
+            cursor.setMonth(cursor.getMonth() + interval);
+          } else if (freq === 'YEARLY') {
+            cursor.setFullYear(cursor.getFullYear() + interval);
+          } else {
+            break;
+          }
+        }
+      }
+
+      return results;
+    }
+
+    function resetDemoData() {
+      appState = buildDefaultState();
+      syncStatusState = { status: 'idle', message: '', detail: '' };
+      saveState();
+      closeModal();
+      renderCurrentView();
+      showToast('Dati dimostrativi ripristinati', 'info');
+    }
+
+    /*************************************************************************
      * 11. AVVIO APPLICAZIONE
      *************************************************************************/
     window.addEventListener('DOMContentLoaded', () => {
       renderCurrentView();
-      if (appState.calendarConfig.mode === 'ical' && appState.calendarConfig.icalUrl) {
+      if (appState.calendarConfig.icalUrl) {
         syncCalendarEvents(false);
       }
     });
