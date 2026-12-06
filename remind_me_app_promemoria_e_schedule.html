@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Remind Me</title>
+
+  <!-- Configurazione PWA & Apple iOS Home Screen -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Remind Me" />
+  <meta name="theme-color" content="#F8F9FA" />
+  <meta name="description" content="Remind Me - La tua dashboard giornaliera per eventi, compleanni e schedule con priorità." />
+
+  <!-- Icona Apple Touch & Favicon SVG inline -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234F46E5'/%3E%3Cstop offset='100%25' stop-color='%236366F1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='115' fill='url(%23g)'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='-apple-system, BlinkMacSystemFont, sans-serif' font-weight='800' font-size='210' letter-spacing='-8'%3ERM%3C/text%3E%3Ccircle cx='395' cy='125' r='34' fill='%23FB7185'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='115' fill='%234F46E5'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='800' font-size='210'%3ERM%3C/text%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter + Plus Jakarta Sans per il logo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+
+  <!-- Google Identity Services (per OAuth Google Calendar opzionale) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#F8F9FA',
+            ink: '#1C1C1E',
+            muted: '#6E6E73',
+            brand: {
+              DEFAULT: '#4F46E5',
+              light: '#EEF2FF',
+              dark: '#3730A3',
+            },
+            coral: {
+              DEFAULT: '#F43F5E',
+              light: '#FFF1F2',
+            },
+            amber: {
+              DEFAULT: '#F59E0B',
+              light: '#FFFBEB',
+            },
+            teal: {
+              DEFAULT: '#0D9488',
+              light: '#F0FDFA',
+            }
+          },
+          boxShadow: {
+            'ios': '0 4px 20px -2px rgba(28, 28, 30, 0.05), 0 1px 3px 0 rgba(28, 28, 30, 0.03)',
+            'ios-lg': '0 12px 32px -4px rgba(28, 28, 30, 0.12), 0 4px 10px -2px rgba(28, 28, 30, 0.04)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Stili base e adattamento iPhone Safe Area */
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+
+    html, body {
+      background-color: #ECEEF2;
+      color: #1C1C1E;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    /* Cornice mobile-first centrata su desktop, full screen su iPhone */
+    .app-shell {
+      background-color: #F8F9FA;
+      min-height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.08);
+    }
+
+    @media (max-width: 480px) {
+      html, body {
+        background-color: #F8F9FA;
+      }
+      .app-shell {
+        box-shadow: none;
+        max-width: 100%;
+      }
+    }
+
+    /* Header e Tab Bar con effetto vetro satinato iOS */
+    .glass-header {
+      background: rgba(248, 249, 250, 0.85);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      padding-top: calc(14px + var(--sat));
+    }
+
+    .glass-tabbar {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding-bottom: calc(10px + var(--sab));
+    }
+
+    /* Tipografia speciale per "Remind Me" con R e M grandi e curate */
+    .brand-wordmark {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .brand-cap {
+      font-size: 1.45em;
+      font-weight: 800;
+      display: inline-block;
+      background: linear-gradient(135deg, #4F46E5 0%, #6366F1 60%, #F43F5E 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 0.9;
+    }
+
+    /* Animazioni fluide */
+    .fade-in {
+      animation: fadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .sheet-up {
+      animation: sheetUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes sheetUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    /* Nasconde scrollbar mantenendo lo scroll fluido */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell" id="app">
+    <!-- TOP HEADER -->
+    <header class="glass-header sticky top-0 z-30 px-5 pb-3 border-b border-black/[0.04] flex items-center justify-between">
+      <div>
+        <div class="flex items-baseline gap-1.5">
+          <h1 class="brand-wordmark text-[21px] font-bold text-ink select-none">
+            <span class="brand-cap">R</span>emind <span class="brand-cap">M</span>e
+          </h1>
+          <span id="calendar-status-dot" title="Stato sincronizzazione calendario" class="w-2 h-2 rounded-full bg-emerald-500 inline-block mb-0.5"></span>
+        </div>
+        <p id="header-date" class="text-[13px] font-medium text-muted capitalize mt-0.5">Caricamento data...</p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Pulsante rapido sincronizzazione calendario -->
+        <button onclick="syncCalendarEvents(true)" id="btn-quick-sync" aria-label="Aggiorna Calendario"
+          class="w-10 h-10 rounded-full bg-white shadow-ios border border-black/[0.04] flex items-center justify-center text-ink active:scale-95 transition">
+          <svg id="sync-icon" class="w-[18px] h-[18px] text-brand" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+
+        <!-- Pulsante Impostazioni & Connessione Google -->
+        <button onclick="openSettingsModal()" aria-label="Impostazioni"
+          class="w-10 h-10 rounded-full bg-white shadow-ios border border-black/[0.04] flex items-center justify-center text-ink active:scale-95 transition">
+          <svg class="w-[19px] h-[19px] text-ink/80" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- CONTENUTO PRINCIPALE (DINAMICO PER TAB) -->
+    <main id="main-content" class="flex-1 px-5 pt-4 pb-28 overflow-y-auto no-scrollbar">
+      <!-- Renderizzato via JavaScript -->
+    </main>
+
+    <!-- BOTTOM TAB BAR iOS -->
+    <nav class="glass-tabbar fixed bottom-0 left-0 right-0 max-w-[480px] mx-auto z-30 border-t border-black/[0.06] px-4 pt-2 flex justify-around items-center">
+      <button onclick="switchTab('oggi')" id="tab-btn-oggi"
+        class="flex flex-col items-center justify-center py-1 px-4 rounded-2xl transition active:scale-95 text-brand">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <span class="text-[11px] font-semibold">Oggi</span>
+      </button>
+
+      <button onclick="switchTab('schedule')" id="tab-btn-schedule"
+        class="flex flex-col items-center justify-center py-1 px-4 rounded-2xl transition active:scale-95 text-muted">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+        </svg>
+        <span class="text-[11px] font-semibold">Schedule</span>
+      </button>
+
+      <button onclick="switchTab('persone')" id="tab-btn-persone"
+        class="flex flex-col items-center justify-center py-1 px-4 rounded-2xl transition active:scale-95 text-muted">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+        <span class="text-[11px] font-semibold">Persone</span>
+      </button>
+    </nav>
+
+    <!-- TOAST NOTIFICHE INTERNE (Sostituisce alert()) -->
+    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[420px] pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- MODAL LAYER (Bottom Sheet iOS) -->
+    <div id="modal-backdrop" onclick="closeModalOnBackdrop(event)"
+      class="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-40 hidden items-end sm:items-center justify-center">
+      <div id="modal-panel" class="sheet-up bg-white w-full max-w-[480px] rounded-t-[28px] sm:rounded-[28px] p-6 pb-8 max-h-[90dvh] overflow-y-auto shadow-ios-lg">
+        <!-- Contenuto modal iniettato dinamicamente -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. GENERAZIONE MANIFEST PWA DINAMICO (Per installazione su iPhone)
+     *************************************************************************/
+    (function registerInlineManifest() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#4F46E5"/><stop offset="100%" stop-color="#6366F1"/></linearGradient></defs><rect width="512" height="512" rx="115" fill="url(#g)"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="white" font-family="sans-serif" font-weight="800" font-size="210">RM</text></svg>`;
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+        const manifest = {
+          name: 'Remind Me',
+          short_name: 'Remind Me',
+          description: 'Promemoria eventi, compleanni e schedule giornaliera con priorità.',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#F8F9FA',
+          theme_color: '#F8F9FA',
+          icons: [
+            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
+            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = URL.createObjectURL(blob);
+        document.head.appendChild(manifestLink);
+      } catch (e) {
+        console.warn('Manifest non registrato:', e);
+      }
+    })();
+
+    /*************************************************************************
+     * 2. GESTIONE DATE & UTILITÀ IN ITALIANO
+     *************************************************************************/
+    function getLocalDateStr(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function formatItalianHeaderDate(dateObj = new Date()) {
+      const options = { weekday: 'long', day: 'numeric', month: 'long' };
+      return dateObj.toLocaleDateString('it-IT', options);
+    }
+
+    function formatFriendlyDateLabel(dateStr) {
+      const today = getLocalDateStr(0);
+      const tomorrow = getLocalDateStr(1);
+      if (dateStr === today) return 'Oggi';
+      if (dateStr === tomorrow) return 'Domani';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+
+    function getDaysUntilBirthday(day, month) {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let nextBday = new Date(today.getFullYear(), month - 1, day);
+      if (nextBday < today) {
+        nextBday = new Date(today.getFullYear() + 1, month - 1, day);
+      }
+      const diffTime = nextBday - today;
+      return Math.round(diffTime / (1000 * 60 * 60 * 24));
+    }
+
+    function formatBirthdayBadge(days) {
+      if (days === 0) return { text: 'Oggi! 🎂', style: 'bg-coral text-white font-bold' };
+      if (days === 1) return { text: 'Domani 🎁', style: 'bg-amber-light text-amber-800 border border-amber/30 font-semibold' };
+      if (days <= 7) return { text: `Tra ${days} giorni`, style: 'bg-brand-light text-brand font-semibold' };
+      return { text: `Tra ${days} giorni`, style: 'bg-gray-100 text-muted font-medium' };
+    }
+
+    const MONTHS_IT = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+
+    const AVATAR_PALETTES = [
+      { bg: 'bg-indigo-100', text: 'text-indigo-700' },
+      { bg: 'bg-rose-100', text: 'text-rose-700' },
+      { bg: 'bg-amber-100', text: 'text-amber-800' },
+      { bg: 'bg-emerald-100', text: 'text-emerald-700' },
+      { bg: 'bg-sky-100', text: 'text-sky-700' },
+      { bg: 'bg-purple-100', text: 'text-purple-700' }
+    ];
+
+    function getInitials(name) {
+      return name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map(w => w[0]?.toUpperCase() || '')
+        .join('');
+    }
+
+    /*************************************************************************
+     * 3. STATO APPLICAZIONE & DATI INIZIALI REALISTICI (LocalStorage)
+     *************************************************************************/
+    const STORAGE_KEY = 'remind_me_app_state_v1';
+
+    function buildDefaultState() {
+      const today = new Date();
+      const tomorrow = new Date();
+      tomorrow.setDate(today.getDate() + 1);
+      const nextWeek = new Date();
+      nextWeek.setDate(today.getDate() + 6);
+
+      const todayStr = getLocalDateStr(0);
+      const tomorrowStr = getLocalDateStr(1);
+
+      return {
+        people: [
+          {
+            id: 'p1',
+            name: 'Sofia Conti',
+            tag: 'Amica',
+            day: tomorrow.getDate(),
+            month: tomorrow.getMonth() + 1,
+            year: 1995,
+            notes: 'Ama i libri thriller e il caffè specialty. Idea regalo: buono libreria o tazza artigianale.',
+            colorIdx: 1
+          },
+          {
+            id: 'p2',
+            name: 'Marco Ferri',
+            tag: 'Lavoro',
+            day: today.getDate(),
+            month: today.getMonth() + 1,
+            year: 1991,
+            notes: 'Collega del team prodotto. Ricordarsi di fargli gli auguri prima della call.',
+            colorIdx: 0
+          },
+          {
+            id: 'p3',
+            name: 'Elena Rossi',
+            tag: 'Famiglia',
+            day: nextWeek.getDate(),
+            month: nextWeek.getMonth() + 1,
+            year: 1988,
+            notes: 'Cugina — preferisce esperienze o cene insieme rispetto agli oggetti.',
+            colorIdx: 3
+          }
+        ],
+        tasks: [
+          {
+            id: 't1',
+            date: todayStr,
+            title: 'Inviare documento riepilogativo progetto',
+            priority: 1, // 1 = Alta, 2 = Media, 3 = Bassa
+            time: '10:30',
+            personId: 'p2',
+            completed: false
+          },
+          {
+            id: 't2',
+            date: todayStr,
+            title: 'Prenotare regalo di compleanno per Sofia',
+            priority: 1,
+            time: '14:00',
+            personId: 'p1',
+            completed: false
+          },
+          {
+            id: 't3',
+            date: todayStr,
+            title: 'Controllare bollette e scadenze mensili',
+            priority: 2,
+            time: '17:30',
+            personId: '',
+            completed: false
+          },
+          {
+            id: 't4',
+            date: todayStr,
+            title: 'Riordinare scrivania e note della settimana',
+            priority: 3,
+            time: '',
+            personId: '',
+            completed: true
+          },
+          {
+            id: 't5',
+            date: tomorrowStr,
+            title: 'Fare gli auguri di compleanno a Sofia',
+            priority: 1,
+            time: '09:00',
+            personId: 'p1',
+            completed: false
+          }
+        ],
+        templates: [
+          {
+            id: 'tpl1',
+            name: 'Giornata Lavoro Tipo',
+            items: [
+              { title: 'Revisione email e priorità del mattino', priority: 1, time: '09:00' },
+              { title: 'Blocco focus attività principale', priority: 1, time: '10:30' },
+              { title: 'Allineamento veloce e follow-up', priority: 2, time: '15:00' },
+              { title: 'Pianificazione giornata successiva', priority: 3, time: '18:00' }
+            ]
+          }
+        ],
+        calendarConfig: {
+          mode: 'demo', // 'demo' | 'ical' | 'oauth'
+          icalUrl: '',
+          googleClientId: '',
+          lastSync: new Date().toISOString()
+        },
+        calendarEvents: [
+          {
+            id: 'ev1',
+            date: todayStr,
+            startTime: '09:30',
+            endTime: '10:15',
+            title: 'Allineamento settimanale con Marco Ferri',
+            location: 'Google Meet',
+            source: 'Google Calendar'
+          },
+          {
+            id: 'ev2',
+            date: todayStr,
+            startTime: '13:00',
+            endTime: '14:00',
+            title: 'Pranzo veloce in centro',
+            location: 'Via Garibaldi',
+            source: 'Google Calendar'
+          },
+          {
+            id: 'ev3',
+            date: todayStr,
+            startTime: '18:30',
+            endTime: '19:30',
+            title: 'Allenamento / Palestra',
+            location: 'Club Sportivo',
+            source: 'Google Calendar'
+          }
+        ]
+      };
+    }
+
+    let appState = loadState();
+    let currentTab = 'oggi';
+    let selectedScheduleDate = getLocalDateStr(0);
+    let peopleSearchQuery = '';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const initial = buildDefaultState();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+          return initial;
+        }
+        return JSON.parse(raw);
+      } catch (e) {
+        console.error('Errore lettura localStorage:', e);
+        return buildDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast('Errore nel salvataggio locale', 'error');
+      }
+    }
+
+    /*************************************************************************
+     * 4. SISTEMA NOTIFICHE TOAST (Mai alert/confirm nativi)
+     *************************************************************************/
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-ink text-white',
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-coral text-white'
+      };
+      el.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-ios-lg text-[13px] font-medium flex items-center justify-between gap-3 fade-in pointer-events-auto`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        el.style.transition = 'all 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /*************************************************************************
+     * 5. NAVIGAZIONE TAB & RENDER PRINCIPALE
+     *************************************************************************/
+    function switchTab(tab) {
+      currentTab = tab;
+      ['oggi', 'schedule', 'persone'].forEach(t => {
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tab) {
+          btn.classList.remove('text-muted');
+          btn.classList.add('text-brand');
+        } else {
+          btn.classList.remove('text-brand');
+          btn.classList.add('text-muted');
+        }
+      });
+      renderCurrentView();
+    }
+
+    function renderCurrentView() {
+      document.getElementById('header-date').textContent = formatItalianHeaderDate();
+      const main = document.getElementById('main-content');
+      if (currentTab === 'oggi') {
+        main.innerHTML = renderOggiView();
+      } else if (currentTab === 'schedule') {
+        main.innerHTML = renderScheduleView();
+      } else if (currentTab === 'persone') {
+        main.innerHTML = renderPersoneView();
+      }
+    }
+
+    /*************************************************************************
+     * 6. TAB 1: OGGI (DASHBOARD UNIFICATA)
+     *************************************************************************/
+    function renderOggiView() {
+      const todayStr = getLocalDateStr(0);
+
+      // 1. Compleanni di Oggi e Domani
+      const urgentBirthdays = appState.people
+        .map(p => ({ ...p, daysLeft: getDaysUntilBirthday(p.day, p.month) }))
+        .filter(p => p.daysLeft === 0 || p.daysLeft === 1)
+        .sort((a, b) => a.daysLeft - b.daysLeft);
+
+      // 2. Eventi da Google Calendar per oggi (sola lettura)
+      const todaysEvents = appState.calendarEvents
+        .filter(ev => ev.date === todayStr)
+        .sort((a, b) => (a.startTime || '99:99').localeCompare(b.startTime || '99:99'));
+
+      // 3. Schedule di oggi ordinata per: non completati prima, poi Priorità (1 -> 2 -> 3), poi orario
+      const todaysTasks = getSortedTasksForDate(todayStr);
+      const completedCount = todaysTasks.filter(t => t.completed).length;
+
+      let html = `<div class="space-y-6 fade-in">`;
+
+      // SEZIONE A: BANNER COMPLEANNI IMMINENTI (OGGI / DOMANI)
+      if (urgentBirthdays.length > 0) {
+        html += `<section class="space-y-2.5">`;
+        urgentBirthdays.forEach(person => {
+          const isToday = person.daysLeft === 0;
+          html += `
+            <div onclick="openPersonDetail('${person.id}')"
+              class="cursor-pointer rounded-3xl p-4 ${isToday ? 'bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-ios' : 'bg-amber-light border border-amber/30 text-ink'} transition active:scale-[0.99]">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-2xl ${isToday ? 'bg-white/20 text-white' : 'bg-amber/20 text-amber-900'} flex items-center justify-center text-xl shrink-0">
+                    ${isToday ? '🎂' : '🎁'}
+                  </div>
+                  <div>
+                    <span class="text-[11px] uppercase tracking-wider font-bold ${isToday ? 'text-white/90' : 'text-amber-800'}">
+                      ${isToday ? 'Compleanno Oggi!' : 'Promemoria: Domani'}
+                    </span>
+                    <h3 class="text-[16px] font-bold leading-snug">${escapeHtml(person.name)}</h3>
+                    ${person.notes
+                      ? `<p class="text-[12px] mt-1 line-clamp-2 ${isToday ? 'text-white/90' : 'text-ink/75'}">💡 ${escapeHtml(person.notes)}</p>`
+                      : `<p class="text-[12px] mt-0.5 ${isToday ? 'text-white/80' : 'text-muted'}">Tocca per vedere o aggiungere idee regalo</p>`
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        });
+        html += `</section>`;
+      }
+
+      // SEZIONE B: DAL TUO CALENDARIO (SOLA LETTURA, SEMPLIFICATA)
+      html += `
+        <section>
+          <div class="flex items-center justify-between mb-2.5 px-0.5">
+            <div class="flex items-center gap-2">
+              <h2 class="text-[15px] font-bold text-ink">Dal tuo Calendario</h2>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-brand-light text-brand">Sola lettura</span>
+            </div>
+            <span class="text-[12px] text-muted">${todaysEvents.length} ${todaysEvents.length === 1 ? 'evento' : 'eventi'}</span>
+          </div>
+
+          <div class="bg-white rounded-3xl shadow-ios border border-black/[0.04] divide-y divide-gray-100 overflow-hidden">
+      `;
+
+      if (todaysEvents.length === 0) {
+        html += `
+          <div class="p-5 text-center">
+            <p class="text-[14px] font-medium text-ink/80">Nessun evento in calendario oggi</p>
+            <p class="text-[12px] text-muted mt-1">Goditi la giornata libera o sincronizza Google Calendar dalle impostazioni.</p>
+          </div>
+        `;
+      } else {
+        todaysEvents.forEach(ev => {
+          // Riconoscimento intelligente: controlla se nel titolo c'è il nome di una persona salvata
+          const matchedPerson = findMatchingPersonInText(ev.title);
+          html += `
+            <div class="p-4 flex items-start gap-3.5">
+              <div class="min-w-[54px] text-right pt-0.5">
+                <span class="block text-[13px] font-bold text-brand">${escapeHtml(ev.startTime || 'Tutto il g.')}</span>
+                ${ev.endTime ? `<span class="block text-[11px] text-muted">${escapeHtml(ev.endTime)}</span>` : ''}
+              </div>
+              <div class="w-1 self-stretch rounded-full bg-brand/70 shrink-0"></div>
+              <div class="flex-1 min-w-0">
+                <p class="text-[14px] font-semibold text-ink leading-snug">${escapeHtml(ev.title)}</p>
+                <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                  ${ev.location ? `
+                    <span class="inline-flex items-center gap-1 text-[11px] text-muted">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                      ${escapeHtml(ev.location)}
+                    </span>
+                  ` : ''}
+                  ${matchedPerson ? `
+                    <button onclick="openPersonDetail('${matchedPerson.id}')"
+                      class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-brand hover:bg-indigo-100 transition">
+                      👤 ${escapeHtml(matchedPerson.name)}
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        });
+      }
+
+      html += `</div></section>`;
+
+      // SEZIONE C: SCHEDULE PRIORITARIA DI OGGI
+      html += `
+        <section>
+          <div class="flex items-center justify-between mb-2.5 px-0.5">
+            <div>
+              <h2 class="text-[15px] font-bold text-ink">Schedule Prioritaria</h2>
+              <p class="text-[11px] text-muted">Ordinata automaticamente per priorità</p>
+            </div>
+            <button onclick="openTaskModal('${todayStr}')"
+              class="text-[12px] font-semibold text-brand bg-brand-light px-3 py-1.5 rounded-full active:scale-95 transition">
+              + Aggiungi
+            </button>
+          </div>
+      `;
+
+      if (todaysTasks.length === 0) {
+        html += `
+          <div class="bg-white rounded-3xl shadow-ios border border-black/[0.04] p-6 text-center">
+            <p class="text-[14px] font-semibold text-ink">Nessuna attività nella schedule di oggi</p>
+            <p class="text-[12px] text-muted mt-1">Aggiungi le tue attività e assegna una priorità per organizzarle in automatico.</p>
+          </div>
+        `;
+      } else {
+        // Barra progresso compatta
+        const pct = Math.round((completedCount / todaysTasks.length) * 100);
+        html += `
+          <div class="bg-white rounded-2xl px-4 py-2.5 mb-2.5 shadow-ios border border-black/[0.04] flex items-center justify-between gap-3">
+            <span class="text-[12px] font-medium text-muted">Completate: <strong class="text-ink">${completedCount}/${todaysTasks.length}</strong></span>
+            <div class="flex-1 max-w-[140px] h-2 bg-gray-100 rounded-full overflow-hidden">
+              <div class="h-full bg-brand rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          </div>
+          <div class="space-y-2.5">
+            ${todaysTasks.map(task => renderTaskCard(task, true)).join('')}
+          </div>
+        `;
+      }
+
+      html += `</section></div>`;
+      return html;
+    }
+
+    function findMatchingPersonInText(text) {
+      if (!text) return null;
+      const lower = text.toLowerCase();
+      return appState.people.find(p => p.name && lower.includes(p.name.toLowerCase())) || null;
+    }
+
+    /*************************************************************************
+     * 7. TAB 2: SCHEDULE (PIANIFICATORE GIORNALIERO CON PRIORITÀ E TEMPLATE)
+     *************************************************************************/
+    function getSortedTasksForDate(dateStr) {
+      return appState.tasks
+        .filter(t => t.date === dateStr)
+        .sort((a, b) => {
+          // Prima le non completate, poi le completate
+          if (a.completed !== b.completed) return a.completed ? 1 : -1;
+          // Poi per priorità (1 Alta -> 2 Media -> 3 Bassa)
+          if (a.priority !== b.priority) return a.priority - b.priority;
+          // Infine per orario se presente
+          return (a.time || '99:99').localeCompare(b.time || '99:99');
+        });
+    }
+
+    function getPriorityMeta(priority) {
+      if (priority === 1) {
+        return {
+          label: 'Alta',
+          badgeClass: 'bg-coral-light text-coral border-coral/20',
+          borderClass: 'border-l-4 border-l-coral',
+          dotClass: 'bg-coral'
+        };
+      }
+      if (priority === 2) {
+        return {
+          label: 'Media',
+          badgeClass: 'bg-amber-light text-amber-800 border-amber/25',
+          borderClass: 'border-l-4 border-l-amber',
+          dotClass: 'bg-amber'
+        };
+      }
+      return {
+        label: 'Bassa',
+        badgeClass: 'bg-teal-light text-teal border-teal/20',
+        borderClass: 'border-l-4 border-l-teal',
+        dotClass: 'bg-teal'
+      };
+    }
+
+    function renderTaskCard(task, showSnooze = false) {
+      const pMeta = getPriorityMeta(task.priority);
+      const linkedPerson = task.personId ? appState.people.find(p => p.id === task.personId) : null;
+
+      return `
+        <div class="bg-white rounded-2xl p-3.5 shadow-ios border border-black/[0.04] ${pMeta.borderClass} transition ${task.completed ? 'opacity-60' : ''}">
+          <div class="flex items-start gap-3">
+            <!-- Checkbox rotondo touch-friendly -->
+            <button onclick="toggleTaskComplete('${task.id}')" aria-label="Segna completata"
+              class="mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition active:scale-90 ${task.completed ? 'bg-brand border-brand text-white' : 'border-gray-300 bg-white'}">
+              ${task.completed ? `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>` : ''}
+            </button>
+
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <p class="text-[14px] font-semibold text-ink leading-snug ${task.completed ? 'line-through text-muted' : ''}">
+                  ${escapeHtml(task.title)}
+                </p>
+                <span class="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border shrink-0 ${pMeta.badgeClass}">
+                  ${pMeta.label}
+                </span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 mt-2">
+                ${task.time ? `
+                  <span class="inline-flex items-center gap-1 text-[11px] font-medium text-muted bg-gray-100 px-2 py-0.5 rounded-md">
+                    🕒 ${escapeHtml(task.time)}
+                  </span>
+                ` : ''}
+
+                ${linkedPerson ? `
+                  <button onclick="openPersonDetail('${linkedPerson.id}')"
+                    class="inline-flex items-center gap-1 text-[11px] font-semibold text-brand bg-brand-light px-2 py-0.5 rounded-md">
+                    👤 ${escapeHtml(linkedPerson.name)}
+                  </button>
+                ` : ''}
+
+                <div class="ml-auto flex items-center gap-1">
+                  ${showSnooze && !task.completed ? `
+                    <button onclick="snoozeTaskToTomorrow('${task.id}')" title="Sposta a domani"
+                      class="text-[11px] font-medium text-muted hover:text-brand bg-gray-50 hover:bg-brand-light px-2 py-1 rounded-lg transition">
+                      Rimanda ➔
+                    </button>
+                  ` : ''}
+                  <button onclick="openTaskModal('${task.date}', '${task.id}')" aria-label="Modifica"
+                    class="p-1.5 text-muted hover:text-ink rounded-lg">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderScheduleView() {
+      const todayStr = getLocalDateStr(0);
+      const tomorrowStr = getLocalDateStr(1);
+      const tasks = getSortedTasksForDate(selectedScheduleDate);
+
+      return `
+        <div class="space-y-5 fade-in">
+          <!-- Intestazione e Selettore Data -->
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h2 class="text-[20px] font-bold text-ink">Schedule</h2>
+                <p class="text-[12px] text-muted">L'ordine si aggiorna in automatico per priorità</p>
+              </div>
+              <button onclick="openTemplatesModal()"
+                class="text-[12px] font-semibold text-ink bg-white border border-black/[0.08] shadow-ios px-3 py-2 rounded-2xl flex items-center gap-1.5 active:scale-95 transition">
+                <span>📋</span> Template
+              </button>
+            </div>
+
+            <!-- Pillole Data Rapide + Date Picker -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              <button onclick="selectScheduleDate('${todayStr}')"
+                class="px-4 py-2 rounded-2xl text-[13px] font-semibold shrink-0 transition ${selectedScheduleDate === todayStr ? 'bg-ink text-white shadow-ios' : 'bg-white text-muted border border-black/[0.05]'}">
+                Oggi
+              </button>
+              <button onclick="selectScheduleDate('${tomorrowStr}')"
+                class="px-4 py-2 rounded-2xl text-[13px] font-semibold shrink-0 transition ${selectedScheduleDate === tomorrowStr ? 'bg-ink text-white shadow-ios' : 'bg-white text-muted border border-black/[0.05]'}">
+                Domani
+              </button>
+              <label class="px-3.5 py-2 rounded-2xl text-[13px] font-semibold shrink-0 flex items-center gap-1.5 cursor-pointer transition ${selectedScheduleDate !== todayStr && selectedScheduleDate !== tomorrowStr ? 'bg-brand text-white shadow-ios' : 'bg-white text-muted border border-black/[0.05]'}">
+                <span>📅 ${selectedScheduleDate !== todayStr && selectedScheduleDate !== tomorrowStr ? formatFriendlyDateLabel(selectedScheduleDate) : 'Altra data'}</span>
+                <input type="date" value="${selectedScheduleDate}" onchange="selectScheduleDate(this.value)" class="sr-only" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Pulsante Principale Aggiungi Attività -->
+          <button onclick="openTaskModal('${selectedScheduleDate}')"
+            class="w-full py-3.5 px-4 rounded-2xl bg-brand text-white font-semibold text-[14px] shadow-ios flex items-center justify-center gap-2 active:scale-[0.99] transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Nuova attività per ${formatFriendlyDateLabel(selectedScheduleDate)}
+          </button>
+
+          <!-- Lista Attività Ordinata -->
+          <div class="space-y-2.5">
+            ${tasks.length === 0
+              ? `
+                <div class="bg-white rounded-3xl p-8 text-center border border-black/[0.04] shadow-ios">
+                  <div class="w-12 h-12 rounded-2xl bg-brand-light text-brand mx-auto flex items-center justify-center text-xl mb-3">✨</div>
+                  <h3 class="text-[15px] font-bold text-ink">Giornata ancora vuota</h3>
+                  <p class="text-[12px] text-muted mt-1 max-w-[260px] mx-auto">Inserisci le attività da fare e assegna una priorità: le più importanti andranno subito in cima.</p>
+                </div>
+              `
+              : tasks.map(t => renderTaskCard(t, selectedScheduleDate === todayStr)).join('')
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function selectScheduleDate(dateStr) {
+      if (!dateStr) return;
+      selectedScheduleDate = dateStr;
+      renderCurrentView();
+    }
+
+    function toggleTaskComplete(taskId) {
+      const task = appState.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      task.completed = !task.completed;
+      saveState();
+      renderCurrentView();
+    }
+
+    function snoozeTaskToTomorrow(taskId) {
+      const task = appState.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      task.date = getLocalDateStr(1);
+      saveState();
+      renderCurrentView();
+      showToast('Attività spostata a domani', 'success');
+    }
+
+    /*************************************************************************
+     * 8. TAB 3: PERSONE & COMPLEANNI
+     *************************************************************************/
+    function renderPersoneView() {
+      const query = peopleSearchQuery.trim().toLowerCase();
+      const sortedPeople = appState.people
+        .map(p => ({ ...p, daysLeft: getDaysUntilBirthday(p.day, p.month) }))
+        .filter(p => !query || p.name.toLowerCase().includes(query) || (p.tag && p.tag.toLowerCase().includes(query)))
+        .sort((a, b) => a.daysLeft - b.daysLeft);
+
+      return `
+        <div class="space-y-5 fade-in">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-[20px] font-bold text-ink">Persone</h2>
+              <p class="text-[12px] text-muted">Compleanni ordinati per prossimità</p>
+            </div>
+            <button onclick="openPersonFormModal()"
+              class="bg-brand text-white text-[13px] font-semibold px-4 py-2.5 rounded-2xl shadow-ios flex items-center gap-1.5 active:scale-95 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+              Nuova
+            </button>
+          </div>
+
+          <!-- Barra di ricerca -->
+          <div class="relative">
+            <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input type="text" value="${escapeHtml(peopleSearchQuery)}" oninput="updatePeopleSearch(this.value)"
+              placeholder="Cerca persona o gruppo..."
+              class="w-full bg-white pl-10 pr-4 py-3 rounded-2xl text-[14px] border border-black/[0.06] shadow-ios focus:outline-none focus:border-brand" />
+          </div>
+
+          <!-- Lista Persone -->
+          <div class="space-y-2.5">
+            ${sortedPeople.length === 0
+              ? `
+                <div class="bg-white rounded-3xl p-8 text-center border border-black/[0.04] shadow-ios">
+                  <p class="text-[14px] font-semibold text-ink">Nessuna persona trovata</p>
+                  <p class="text-[12px] text-muted mt-1">Aggiungi amici, familiari o colleghi per non dimenticare mai i loro compleanni.</p>
+                </div>
+              `
+              : sortedPeople.map(person => {
+                const palette = AVATAR_PALETTES[person.colorIdx % AVATAR_PALETTES.length];
+                const badge = formatBirthdayBadge(person.daysLeft);
+                const monthName = MONTHS_IT[(person.month || 1) - 1];
+                return `
+                  <div onclick="openPersonDetail('${person.id}')"
+                    class="cursor-pointer bg-white rounded-3xl p-4 shadow-ios border border-black/[0.04] flex items-center gap-3.5 active:scale-[0.99] transition">
+                    <div class="w-12 h-12 rounded-2xl ${palette.bg} ${palette.text} font-bold text-[16px] flex items-center justify-center shrink-0">
+                      ${escapeHtml(getInitials(person.name))}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center gap-2">
+                        <h3 class="text-[15px] font-bold text-ink truncate">${escapeHtml(person.name)}</h3>
+                        ${person.tag ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-muted">${escapeHtml(person.tag)}</span>` : ''}
+                      </div>
+                      <p class="text-[12px] text-muted mt-0.5">
+                        🎂 ${person.day} ${monthName} ${person.year ? `(${new Date().getFullYear() - person.year} anni)` : ''}
+                      </p>
+                      ${person.notes ? `<p class="text-[11px] text-ink/70 truncate mt-1">💡 ${escapeHtml(person.notes)}</p>` : ''}
+                    </div>
+                    <span class="text-[11px] px-2.5 py-1 rounded-full shrink-0 ${badge.style}">
+                      ${badge.text}
+                    </span>
+                  </div>
+                `;
+              }).join('')
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function updatePeopleSearch(val) {
+      peopleSearchQuery = val;
+      renderCurrentView();
+    }
+
+    /*************************************************************************
+     * 9. MODALI INTERATTIVI (TASK, PERSONA, DETTAGLIO, TEMPLATE, IMPOSTAZIONI)
+     *************************************************************************/
+    function openModal(innerHtml) {
+      const backdrop = document.getElementById('modal-backdrop');
+      const panel = document.getElementById('modal-panel');
+      panel.innerHTML = innerHtml;
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modal-backdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    function closeModalOnBackdrop(e) {
+      if (e.target.id === 'modal-backdrop') {
+        closeModal();
+      }
+    }
+
+    /* --- MODAL AGGIUNGI / MODIFICA ATTIVITÀ SCHEDULE --- */
+    function openTaskModal(dateStr, editTaskId = null) {
+      const existing = editTaskId ? appState.tasks.find(t => t.id === editTaskId) : null;
+      const title = existing ? existing.title : '';
+      const priority = existing ? existing.priority : 1;
+      const time = existing ? existing.time : '';
+      const personId = existing ? existing.personId : '';
+      const taskDate = existing ? existing.date : dateStr;
+
+      const peopleOptions = appState.people
+        .map(p => `<option value="${p.id}" ${p.id === personId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`)
+        .join('');
+
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-[18px] font-bold text-ink">${existing ? 'Modifica attività' : 'Nuova attività'}</h3>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 text-muted flex items-center justify-center">✕</button>
+        </div>
+
+        <form onsubmit="saveTaskFromModal(event, '${editTaskId || ''}')" class="space-y-4">
+          <div>
+            <label class="block text-[12px] font-semibold text-muted mb-1">Cosa devi ricordare o fare?</label>
+            <input type="text" id="task-title-input" required value="${escapeHtml(title)}"
+              placeholder="Es. Chiamare commercialista, Comprare regalo..."
+              class="w-full px-4 py-3 rounded-2xl bg-canvas border border-black/10 text-[14px] focus:outline-none focus:border-brand" />
+          </div>
+
+          <div>
+            <label class="block text-[12px] font-semibold text-muted mb-1.5">Livello di Priorità (ordina la lista)</label>
+            <div class="grid grid-cols-3 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="task-priority" value="1" ${priority === 1 ? 'checked' : ''} class="peer sr-only" />
+                <div class="text-center py-2.5 px-2 rounded-2xl border border-black/10 text-[12px] font-bold text-muted peer-checked:bg-coral-light peer-checked:text-coral peer-checked:border-coral transition">
+                  🔥 Alta
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="task-priority" value="2" ${priority === 2 ? 'checked' : ''} class="peer sr-only" />
+                <div class="text-center py-2.5 px-2 rounded-2xl border border-black/10 text-[12px] font-bold text-muted peer-checked:bg-amber-light peer-checked:text-amber-800 peer-checked:border-amber transition">
+                  ⚡ Media
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="task-priority" value="3" ${priority === 3 ? 'checked' : ''} class="peer sr-only" />
+                <div class="text-center py-2.5 px-2 rounded-2xl border border-black/10 text-[12px] font-bold text-muted peer-checked:bg-teal-light peer-checked:text-teal peer-checked:border-teal transition">
+                  🌿 Bassa
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[12px] font-semibold text-muted mb-1">Giorno</label>
+              <input type="date" id="task-date-input" value="${taskDate}" required
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-canvas border border-black/10 text-[13px] focus:outline-none focus:border-brand" />
+            </div>
+            <div>
+              <label class="block text-[12px] font-semibold text-muted mb-1">Orario (opzionale)</label>
+              <input type="time" id="task-time-input" value="${escapeHtml(time)}"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-canvas border border-black/10 text-[13px] focus:outline-none focus:border-brand" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[12px] font-semibold text-muted mb-1">Collega a una persona (opzionale)</label>
+            <select id="task-person-input"
+              class="w-full px-3.5 py-3 rounded-2xl bg-canvas border border-black/10 text-[13px] focus:outline-none focus:border-brand">
+              <option value="">Nessuna persona collegata</option>
+              ${peopleOptions}
+            </select>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2">
+            ${existing ? `
+              <button type="button" onclick="deleteTask('${existing.id}')"
+                class="px-4 py-3.5 rounded-2xl bg-coral-light text-coral font-semibold text-[13px]">
+                Elimina
+              </button>
+            ` : ''}
+            <button type="submit"
+              class="flex-1 py-3.5 rounded-2xl bg-brand text-white font-semibold text-[14px] shadow-ios">
+              ${existing ? 'Salva modifiche' : 'Aggiungi alla Schedule'}
+            </button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveTaskFromModal(e, editTaskId) {
+      e.preventDefault();
+      const title = document.getElementById('task-title-input').value.trim();
+      const priority = Number(document.querySelector('input[name="task-priority"]:checked').value);
+      const date = document.getElementById('task-date-input').value;
+      const time = document.getElementById('task-time-input').value;
+      const personId = document.getElementById('task-person-input').value;
+
+      if (!title) return;
+
+      if (editTaskId) {
+        const idx = appState.tasks.findIndex(t => t.id === editTaskId);
+        if (idx !== -1) {
+          appState.tasks[idx] = { ...appState.tasks[idx], title, priority, date, time, personId };
+        }
+        showToast('Attività aggiornata', 'success');
+      } else {
+        appState.tasks.push({
+          id: 't_' + Date.now(),
+          date,
+          title,
+          priority,
+          time,
+          personId,
+          completed: false
+        });
+        showToast('Aggiunta alla schedule', 'success');
+      }
+
+      saveState();
+      closeModal();
+      renderCurrentView();
+    }
+
+    function deleteTask(taskId) {
+      appState.tasks = appState.tasks.filter(t => t.id !== taskId);
+      saveState();
+      closeModal();
+      renderCurrentView();
+      showToast('Attività eliminata');
+    }
+
+    /* --- MODAL DETTAGLIO & AGGIUNGI/MODIFICA PERSONA --- */
+    function openPersonDetail(personId) {
+      const person = appState.people.find(p => p.id === personId);
+      if (!person) return;
+      const palette = AVATAR_PALETTES[person.colorIdx % AVATAR_PALETTES.length];
+      const daysLeft = getDaysUntilBirthday(person.day, person.month);
+      const badge = formatBirthdayBadge(daysLeft);
+      const monthName = MONTHS_IT[(person.month || 1) - 1];
+
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <span class="text-[12px] font-bold uppercase tracking-wider text-muted">Scheda Persona</span>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 text-muted flex items-center justify-center">✕</button>
+        </div>
+
+        <div class="flex items-center gap-4 mb-5">
+          <div class="w-16 h-16 rounded-3xl ${palette.bg} ${palette.text} font-extrabold text-[22px] flex items-center justify-center shrink-0">
+            ${escapeHtml(getInitials(person.name))}
+          </div>
+          <div>
+            <h3 class="text-[20px] font-bold text-ink">${escapeHtml(person.name)}</h3>
+            <div class="flex items-center gap-2 mt-1">
+              ${person.tag ? `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gray-100 text-muted">${escapeHtml(person.tag)}</span>` : ''}
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full ${badge.style}">${badge.text}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-canvas rounded-2xl p-4 space-y-3 mb-5 border border-black/[0.04]">
+          <div class="flex items-center justify-between text-[13px]">
+            <span class="text-muted">Data di compleanno</span>
+            <span class="font-bold text-ink">🎂 ${person.day} ${monthName} ${person.year || ''}</span>
+          </div>
+          ${person.year ? `
+            <div class="flex items-center justify-between text-[13px]">
+              <span class="text-muted">Età al prossimo compleanno</span>
+              <span class="font-semibold text-ink">${new Date().getFullYear() - person.year + (daysLeft === 0 ? 0 : 0)} anni</span>
+            </div>
+          ` : ''}
+          <div class="pt-2 border-t border-black/[0.05]">
+            <span class="block text-[11px] font-bold uppercase text-muted mb-1">💡 Idee regalo & Note</span>
+            <p class="text-[13px] text-ink leading-relaxed">
+              ${person.notes ? escapeHtml(person.notes) : '<span class="text-muted italic">Nessuna nota salvata. Tocca Modifica per aggiungere idee regalo.</span>'}
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <button onclick="openPersonFormModal('${person.id}')"
+            class="flex-1 py-3.5 rounded-2xl bg-brand text-white font-semibold text-[14px] shadow-ios">
+            Modifica scheda
+          </button>
+          <button onclick="createGiftReminderForPerson('${person.id}')"
+            class="px-4 py-3.5 rounded-2xl bg-amber-light text-amber-900 font-semibold text-[13px]">
+            + Promemoria
+          </button>
+        </div>
+      `);
+    }
+
+    function createGiftReminderForPerson(personId) {
+      const person = appState.people.find(p => p.id === personId);
+      if (!person) return;
+      appState.tasks.push({
+        id: 't_' + Date.now(),
+        date: getLocalDateStr(0),
+        title: `Pensare al regalo / auguri per ${person.name}`,
+        priority: 1,
+        time: '',
+        personId: person.id,
+        completed: false
+      });
+      saveState();
+      closeModal();
+      switchTab('oggi');
+      showToast(`Promemoria per ${person.name} aggiunto a Oggi!`, 'success');
+    }
+
+    function openPersonFormModal(editPersonId = null) {
+      const existing = editPersonId ? appState.people.find(p => p.id === editPersonId) : null;
+      const daysOptions = Array.from({ length: 31 }, (_, i) => i + 1)
+        .map(d => `<option value="${d}" ${(existing ? existing.day : 15) === d ? 'selected' : ''}>${d}</option>`)
+        .join('');
+      const monthsOptions = MONTHS_IT
+        .map((m, idx) => `<option value="${idx + 1}" ${(existing ? existing.month : 6) === (idx + 1) ? 'selected' : ''}>${m}</option>`)
+        .join('');
+
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-[18px] font-bold text-ink">${existing ? 'Modifica persona' : 'Aggiungi persona'}</h3>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 text-muted flex items-center justify-center">✕</button>
+        </div>
+
+        <form onsubmit="savePersonFromModal(event, '${editPersonId || ''}')" class="space-y-4">
+          <div>
+            <label class="block text-[12px] font-semibold text-muted mb-1">Nome e Cognome</label>
+            <input type="text" id="person-name-input" required value="${existing ? escapeHtml(existing.name) : ''}"
+              placeholder="Es. Giulia Bianchi"
+              class="w-full px-4 py-3 rounded-2xl bg-canvas border border-black/10 text-[14px] focus:outline-none focus:border-brand" />
+          </div>
+
+          <div>
+            <label class="block text-[12px] font-semibold text-muted mb-1">Compleanno (Giorno e Mese)</label>
+            <div class="grid grid-cols-3 gap-2">
+              <select id="person-day-input" class="px-3 py-3 rounded-2xl bg-canvas border border-black/10 text-[13px]">
+                ${daysOptions}
+              </select>
+              <select id="person-month-input" class="px-3 py-3 rounded-2xl bg-canvas border border-black/10 text-[13px]">
+                ${monthsOptions}
+              </select>
+              <input type="number" id="person-year-input" value="${existing && existing.year ? existing.year : ''}"
+                placeholder="Anno (opz.)" min="1920" max="2026"
+                class="px-3 py-3 rounded-2xl bg-canvas border border-black/10 text-[13px]" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[12px] font-semibold text-muted mb-1">Categoria</label>
+            <select id="person-tag-input" class="w-full px-4 py-3 rounded-2xl bg-canvas border border-black/10 text-[13px]">
+              ${['Amico/a', 'Famiglia', 'Lavoro', 'Altro'].map(tag =>
+                `<option value="${tag}" ${(existing ? existing.tag : 'Amico/a') === tag ? 'selected' : ''}>${tag}</option>`
+              ).join('')}
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[12px] font-semibold text-muted mb-1">Idee regalo & Note utili</label>
+            <textarea id="person-notes-input" rows="3"
+              placeholder="Es. Taglia M, adora il vino rosso, allergia alle noci..."
+              class="w-full px-4 py-3 rounded-2xl bg-canvas border border-black/10 text-[13px] focus:outline-none focus:border-brand">${existing ? escapeHtml(existing.notes) : ''}</textarea>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2">
+            ${existing ? `
+              <button type="button" onclick="deletePerson('${existing.id}')"
+                class="px-4 py-3.5 rounded-2xl bg-coral-light text-coral font-semibold text-[13px]">
+                Elimina
+              </button>
+            ` : ''}
+            <button type="submit"
+              class="flex-1 py-3.5 rounded-2xl bg-brand text-white font-semibold text-[14px] shadow-ios">
+              Salva scheda
+            </button>
+          </div>
+        </form>
+      `);
+    }
+
+    function savePersonFromModal(e, editPersonId) {
+      e.preventDefault();
+      const name = document.getElementById('person-name-input').value.trim();
+      const day = Number(document.getElementById('person-day-input').value);
+      const month = Number(document.getElementById('person-month-input').value);
+      const yearRaw = document.getElementById('person-year-input').value;
+      const year = yearRaw ? Number(yearRaw) : null;
+      const tag = document.getElementById('person-tag-input').value;
+      const notes = document.getElementById('person-notes-input').value.trim();
+
+      if (!name) return;
+
+      if (editPersonId) {
+        const idx = appState.people.findIndex(p => p.id === editPersonId);
+        if (idx !== -1) {
+          appState.people[idx] = { ...appState.people[idx], name, day, month, year, tag, notes };
+        }
+        showToast('Scheda aggiornata', 'success');
+      } else {
+        appState.people.push({
+          id: 'p_' + Date.now(),
+          name,
+          day,
+          month,
+          year,
+          tag,
+          notes,
+          colorIdx: appState.people.length % AVATAR_PALETTES.length
+        });
+        showToast(`${name} aggiunto alle Persone`, 'success');
+      }
+
+      saveState();
+      closeModal();
+      renderCurrentView();
+    }
+
+    function deletePerson(personId) {
+      appState.people = appState.people.filter(p => p.id !== personId);
+      saveState();
+      closeModal();
+      renderCurrentView();
+      showToast('Persona rimossa');
+    }
+
+    /* --- MODAL TEMPLATE SCHEDULE --- */
+    function openTemplatesModal() {
+      const currentTasks = appState.tasks.filter(t => t.date === selectedScheduleDate);
+
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-[18px] font-bold text-ink">Template Schedule</h3>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 text-muted flex items-center justify-center">✕</button>
+        </div>
+
+        <p class="text-[12px] text-muted mb-4">Applica una routine salvata al giorno <strong>${formatFriendlyDateLabel(selectedScheduleDate)}</strong> oppure salva la schedule attuale come nuovo modello.</p>
+
+        <div class="space-y-2.5 mb-5">
+          ${appState.templates.map(tpl => `
+            <div class="bg-canvas rounded-2xl p-3.5 border border-black/[0.05] flex items-center justify-between gap-3">
+              <div>
+                <h4 class="text-[14px] font-bold text-ink">${escapeHtml(tpl.name)}</h4>
+                <p class="text-[11px] text-muted">${tpl.items.length} attività preimpostate</p>
+              </div>
+              <button onclick="applyTemplateToSelectedDate('${tpl.id}')"
+                class="px-3.5 py-2 rounded-xl bg-brand text-white text-[12px] font-semibold active:scale-95 transition">
+                Applica
+              </button>
+            </div>
+          `).join('')}
+        </div>
+
+        ${currentTasks.length > 0 ? `
+          <form onsubmit="saveCurrentDayAsTemplate(event)" class="pt-4 border-t border-gray-100 space-y-2.5">
+            <label class="block text-[12px] font-semibold text-ink">Salva la schedule di oggi come template:</label>
+            <div class="flex gap-2">
+              <input type="text" id="new-template-name" required placeholder="Nome (es. Sabato Mattina)"
+                class="flex-1 px-3.5 py-2.5 rounded-xl bg-canvas border border-black/10 text-[13px]" />
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-ink text-white text-[12px] font-semibold">Salva</button>
+            </div>
+          </form>
+        ` : ''}
+      `);
+    }
+
+    function applyTemplateToSelectedDate(tplId) {
+      const tpl = appState.templates.find(t => t.id === tplId);
+      if (!tpl) return;
+      tpl.items.forEach((item, idx) => {
+        appState.tasks.push({
+          id: 't_' + Date.now() + '_' + idx,
+          date: selectedScheduleDate,
+          title: item.title,
+          priority: item.priority,
+          time: item.time || '',
+          personId: '',
+          completed: false
+        });
+      });
+      saveState();
+      closeModal();
+      renderCurrentView();
+      showToast(`Template "${tpl.name}" applicato!`, 'success');
+    }
+
+    function saveCurrentDayAsTemplate(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-template-name').value.trim();
+      const currentTasks = appState.tasks.filter(t => t.date === selectedScheduleDate);
+      if (!name || currentTasks.length === 0) return;
+
+      appState.templates.push({
+        id: 'tpl_' + Date.now(),
+        name,
+        items: currentTasks.map(t => ({ title: t.title, priority: t.priority, time: t.time }))
+      });
+      saveState();
+      closeModal();
+      showToast(`Template "${name}" salvato!`, 'success');
+    }
+
+    /*************************************************************************
+     * 10. IMPOSTAZIONI & SINCRONIZZAZIONE GOOGLE CALENDAR (iCal + OAuth)
+     *************************************************************************/
+    function openSettingsModal() {
+      const cfg = appState.calendarConfig;
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-[18px] font-bold text-ink">Impostazioni & Calendario</h3>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 text-muted flex items-center justify-center">✕</button>
+        </div>
+
+        <div class="space-y-5">
+          <!-- Guida Installazione su iPhone -->
+          <div class="bg-brand-light/70 border border-brand/15 rounded-2xl p-3.5">
+            <h4 class="text-[13px] font-bold text-brand mb-1">📲 Installa Remind Me su iPhone</h4>
+            <p class="text-[12px] text-ink/80 leading-relaxed">
+              Apri questa pagina in <strong>Safari</strong>, tocca il tasto <strong>Condividi</strong> (quadrato con freccia in su) e scegli <strong>"Aggiungi alla schermata Home"</strong>.
+            </p>
+          </div>
+
+          <!-- Opzione 1: Link Segreto iCal (.ics) di Google Calendar -->
+          <div class="bg-canvas rounded-2xl p-4 border border-black/[0.05] space-y-3">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-brand">Metodo consigliato</span>
+              <h4 class="text-[14px] font-bold text-ink">Collegamento Google Calendar (.ics)</h4>
+              <p class="text-[11px] text-muted mt-0.5">
+                Su Google Calendar (da PC): <em>Impostazioni &gt; Integra calendario &gt; Indirizzo segreto in formato iCal</em>.
+              </p>
+            </div>
+
+            <input type="url" id="settings-ical-url" value="${escapeHtml(cfg.icalUrl)}"
+              placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-black/10 text-[12px]" />
+
+            <div class="flex gap-2">
+              <button onclick="saveAndSyncIcal()"
+                class="flex-1 py-2.5 rounded-xl bg-brand text-white text-[12px] font-semibold shadow-ios">
+                Salva e Sincronizza
+              </button>
+              <label class="px-3.5 py-2.5 rounded-xl bg-white border border-black/10 text-[12px] font-semibold text-ink cursor-pointer">
+                Carica .ics
+                <input type="file" accept=".ics,text/calendar" onchange="handleIcsFileUpload(event)" class="sr-only" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Opzione 2: Google OAuth Client ID -->
+          <div class="bg-canvas rounded-2xl p-4 border border-black/[0.05] space-y-2.5">
+            <h4 class="text-[13px] font-bold text-ink">Login diretto Google API (Opzionale)</h4>
+            <p class="text-[11px] text-muted">Inserisci il tuo Google OAuth Web Client ID per accedere direttamente alle API Google Calendar.</p>
+            <input type="text" id="settings-client-id" value="${escapeHtml(cfg.googleClientId)}"
+              placeholder="123456789-xxx.apps.googleusercontent.com"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-black/10 text-[12px]" />
+            <button onclick="triggerGoogleOAuth()"
+              class="w-full py-2.5 rounded-xl bg-white border border-black/10 text-[12px] font-semibold text-ink hover:bg-gray-50 transition">
+              Connetti con Account Google
+            </button>
+          </div>
+
+          <!-- Ripristino dati -->
+          <div class="pt-2 border-t border-gray-100 flex items-center justify-between">
+            <span class="text-[12px] text-muted">Dati salvati localmente sul dispositivo</span>
+            <button onclick="resetDemoData()" class="text-[12px] font-semibold text-coral">Ripristina demo</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function saveAndSyncIcal() {
+      const url = document.getElementById('settings-ical-url').value.trim();
+      appState.calendarConfig.icalUrl = url;
+      appState.calendarConfig.mode = url ? 'ical' : 'demo';
+      saveState();
+      closeModal();
+      await syncCalendarEvents(true);
+    }
+
+    async function syncCalendarEvents(notify = false) {
+      const syncIcon = document.getElementById('sync-icon');
+      if (syncIcon) syncIcon.classList.add('animate-spin');
+
+      try {
+        const url = appState.calendarConfig.icalUrl;
+        if (!url) {
+          if (notify) showToast('Calendario demo aggiornato', 'info');
+          return;
+        }
+
+        // Usa proxy CORS pubblico per leggere il feed iCal dal browser
+        const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
+        const response = await fetch(proxyUrl);
+        if (!response.ok) throw new Error('Impossibile scaricare il calendario');
+        const icsText = await response.text();
+        const parsedEvents = parseIcsContent(icsText);
+
+        appState.calendarEvents = parsedEvents;
+        appState.calendarConfig.lastSync = new Date().toISOString();
+        saveState();
+        renderCurrentView();
+        if (notify) showToast(`Sincronizzati ${parsedEvents.length} eventi dal calendario!`, 'success');
+      } catch (err) {
+        console.error(err);
+        if (notify) showToast('Errore sincronizzazione iCal. Verifica il link o carica il file .ics.', 'error');
+      } finally {
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
+      }
+    }
+
+    function handleIcsFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const parsed = parseIcsContent(evt.target.result);
+        appState.calendarEvents = parsed;
+        appState.calendarConfig.mode = 'ical';
+        saveState();
+        closeModal();
+        renderCurrentView();
+        showToast(`Importati ${parsed.length} eventi dal file .ics!`, 'success');
+      };
+      reader.readAsText(file);
+    }
+
+    /* Parser leggero per file/feed iCalendar (.ics) */
+    function parseIcsContent(icsText) {
+      const events = [];
+      const blocks = icsText.split('BEGIN:VEVENT');
+      for (let i = 1; i < blocks.length; i++) {
+        const block = blocks[i].split('END:VEVENT')[0];
+        const summaryMatch = block.match(/SUMMARY(?:;[^:]*)?:([^\r\n]+)/);
+        const dtStartMatch = block.match(/DTSTART(?:;[^:]*)?:([^\r\n]+)/);
+        const dtEndMatch = block.match(/DTEND(?:;[^:]*)?:([^\r\n]+)/);
+        const locMatch = block.match(/LOCATION(?:;[^:]*)?:([^\r\n]+)/);
+
+        if (summaryMatch && dtStartMatch) {
+          const startParsed = parseIcsDateTime(dtStartMatch[1].trim());
+          const endParsed = dtEndMatch ? parseIcsDateTime(dtEndMatch[1].trim()) : { time: '' };
+          events.push({
+            id: 'ics_' + i + '_' + Date.now(),
+            date: startParsed.date,
+            startTime: startParsed.time,
+            endTime: endParsed.time,
+            title: summaryMatch[1].replace(/\\,/g, ',').replace(/\\n/g, ' ').trim(),
+            location: locMatch ? locMatch[1].replace(/\\,/g, ',').trim() : '',
+            source: 'Google Calendar'
+          });
+        }
+      }
+      return events;
+    }
+
+    function parseIcsDateTime(raw) {
+      // Gestisce formati YYYYMMDD o YYYYMMDDTHHMMSSZ
+      const clean = raw.replace(/[^0-9T]/g, '');
+      const year = clean.slice(0, 4);
+      const month = clean.slice(4, 6);
+      const day = clean.slice(6, 8);
+      const date = `${year}-${month}-${day}`;
+
+      let time = '';
+      if (clean.includes('T') && clean.length >= 13) {
+        let hour = parseInt(clean.slice(9, 11), 10);
+        const min = clean.slice(11, 13);
+        if (raw.endsWith('Z')) {
+          const d = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), hour, Number(min)));
+          hour = d.getHours();
+        }
+        time = `${String(hour).padStart(2, '0')}:${min}`;
+      }
+      return { date, time };
+    }
+
+    /* Integrazione diretta Google Calendar API via Google Identity Services */
+    function triggerGoogleOAuth() {
+      const clientId = document.getElementById('settings-client-id').value.trim();
+      if (!clientId) {
+        showToast('Inserisci prima un Google Client ID valido', 'error');
+        return;
+      }
+      appState.calendarConfig.googleClientId = clientId;
+      saveState();
+
+      if (typeof google === 'undefined' || !google.accounts) {
+        showToast('Libreria Google non ancora caricata, riprova tra un istante', 'error');
+        return;
+      }
+
+      const tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'https://www.googleapis.com/auth/calendar.readonly',
+        callback: async (tokenResponse) => {
+          if (tokenResponse && tokenResponse.access_token) {
+            await fetchGoogleCalendarApiEvents(tokenResponse.access_token);
+            closeModal();
+          }
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    }
+
+    async function fetchGoogleCalendarApiEvents(accessToken) {
+      try {
+        const startOfDay = new Date();
+        startOfDay.setHours(0, 0, 0, 0);
+        const endRange = new Date();
+        endRange.setDate(endRange.getDate() + 7);
+
+        const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${startOfDay.toISOString()}&timeMax=${endRange.toISOString()}&singleEvents=true&orderBy=startTime`;
+        const res = await fetch(url, {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        if (!res.ok) throw new Error('Errore API Google');
+        const data = await res.json();
+
+        const mapped = (data.items || []).map(item => {
+          const startRaw = item.start.dateTime || item.start.date;
+          const endRaw = item.end ? (item.end.dateTime || item.end.date) : '';
+          const dStart = new Date(startRaw);
+          const dateStr = `${dStart.getFullYear()}-${String(dStart.getMonth() + 1).padStart(2, '0')}-${String(dStart.getDate()).padStart(2, '0')}`;
+          const startTime = item.start.dateTime
+            ? `${String(dStart.getHours()).padStart(2, '0')}:${String(dStart.getMinutes()).padStart(2, '0')}`
+            : '';
+          let endTime = '';
+          if (item.end && item.end.dateTime) {
+            const dEnd = new Date(endRaw);
+            endTime = `${String(dEnd.getHours()).padStart(2, '0')}:${String(dEnd.getMinutes()).padStart(2, '0')}`;
+          }
+          return {
+            id: item.id,
+            date: dateStr,
+            startTime,
+            endTime,
+            title: item.summary || '(Senza titolo)',
+            location: item.location || '',
+            source: 'Google Calendar'
+          };
+        });
+
+        appState.calendarEvents = mapped;
+        appState.calendarConfig.mode = 'oauth';
+        saveState();
+        renderCurrentView();
+        showToast(`Caricati ${mapped.length} eventi da Google Calendar!`, 'success');
+      } catch (e) {
+        console.error(e);
+        showToast('Errore nel recupero eventi Google Calendar', 'error');
+      }
+    }
+
+    function resetDemoData() {
+      appState = buildDefaultState();
+      saveState();
+      closeModal();
+      renderCurrentView();
+      showToast('Dati dimostrativi ripristinati', 'info');
+    }
+
+    /*************************************************************************
+     * 11. AVVIO APPLICAZIONE
+     *************************************************************************/
+    window.addEventListener('DOMContentLoaded', () => {
+      renderCurrentView();
+      if (appState.calendarConfig.mode === 'ical' && appState.calendarConfig.icalUrl) {
+        syncCalendarEvents(false);
+      }
+    });
+  </script>
+</body>
+</html>
